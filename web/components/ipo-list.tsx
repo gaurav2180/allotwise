@@ -25,6 +25,9 @@ import { useSwipe, type SwipeDirection } from "@/hooks/use-swipe";
 type Filter = "ongoing" | "awaiting" | "upcoming" | "allotted";
 type BoardFilter = "all" | "mainboard" | "sme";
 
+/** The tabs in the order the strip shows them, and swipes move through. */
+const TAB_ORDER = ["ongoing", "allotted", "awaiting", "upcoming"] as const satisfies readonly Filter[];
+
 /**
  * The four states an issue can be in, from an applicant's point of view.
  * Exhaustive by construction — every current IPO lands in exactly one, so
@@ -142,7 +145,7 @@ const remembered: {
   chosen: boolean;
   page: number;
 } = {
-  filter: "allotted",
+  filter: "ongoing",
   board: "all",
   openKey: null,
   chosen: false,
@@ -265,16 +268,15 @@ export function IpoList() {
     window.history.replaceState(window.history.state, "", "/app");
   }, [focused, search, setSearch]);
 
-  // Land on a tab that actually has something. Allotted comes first and is
-  // the default — checking a result is the reason most visits happen — with
-  // ongoing and upcoming as fallbacks. Runs once, so the tab never moves under
-  // the user afterwards. Decided during render, the way React adjusts state to
-  // new props, so the first list paints on the right tab rather than flashing
-  // an empty one first.
+  // Land on a tab that actually has something, in the strip's own order:
+  // Ongoing first, then the next tab along that is not empty. Runs once, so
+  // the tab never moves under the user afterwards. Decided during render, the
+  // way React adjusts state to new props, so the first list paints on the
+  // right tab rather than flashing an empty one first.
   if (!chosen && !focusSlug && query.data) {
     setChosen(true);
-    const first = (["allotted", "awaiting", "ongoing", "upcoming"] as const).find((b) => counts[b] > 0);
-    if (first && first !== "allotted") setFilterState(first);
+    const first = TAB_ORDER.find((b) => counts[b] > 0);
+    if (first && first !== TAB_ORDER[0]) setFilterState(first);
   }
   // Remembered once committed, for the next visit to the list in this tab.
   useEffect(() => {
@@ -316,9 +318,9 @@ export function IpoList() {
   // a scrolled-down page meant scrolling back up to reveal the tab strip.
   const tabs: TabOption<Filter>[] = useMemo(
     () => [
+      { value: "ongoing", label: "Ongoing", count: counts.ongoing },
       { value: "allotted", label: "Allotted", count: counts.allotted },
       { value: "awaiting", label: "Awaiting", count: counts.awaiting },
-      { value: "ongoing", label: "Ongoing", count: counts.ongoing },
       { value: "upcoming", label: "Upcoming", count: counts.upcoming },
     ],
     [counts]
@@ -392,7 +394,7 @@ export function IpoList() {
           // real state, not a mistake, so send them to one that has issues in it.
           onReset={() => {
             setBoard("all");
-            const first = (["allotted", "awaiting", "ongoing", "upcoming"] as const).find((b) => counts[b] > 0);
+            const first = TAB_ORDER.find((b) => counts[b] > 0);
             if (first) setFilter(first);
           }}
         />
