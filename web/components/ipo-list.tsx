@@ -20,6 +20,9 @@ import { useIpos } from "@/hooks/use-ipos";
 import type { IpoListItem } from "@/lib/schemas";
 import { allotmentPublished, derivePhase } from "@/lib/utils";
 import { useToday } from "@/hooks/use-today";
+import { useWatchlist } from "@/lib/tracking";
+import { recentResults } from "@/components/todays-results";
+import { CaretRightIcon, ListChecksIcon } from "@phosphor-icons/react";
 import { useSwipe, type SwipeDirection } from "@/hooks/use-swipe";
 
 type Filter = "ongoing" | "awaiting" | "upcoming" | "allotted";
@@ -161,6 +164,12 @@ const PAGE_SIZE = 15;
 
 const rowKey = (r: IpoListItem) => `${r.source}:${r.slug}`;
 
+/** Watched IPOs first, each group keeping its own order. */
+function pinWatched(rows: IpoListItem[], watched: Set<string>): IpoListItem[] {
+  if (!watched.size) return rows;
+  return [...rows.filter((r) => watched.has(r.slug)), ...rows.filter((r) => !watched.has(r.slug))];
+}
+
 /** The rows one tab (or a search) shows, in that tab's order. */
 function rowsFor(scoped: IpoListItem[], filter: Filter, q: string, today: Date): IpoListItem[] {
   // A search spans every status — the tabs partition by where an issue
@@ -220,6 +229,7 @@ export function IpoList() {
   const isSearching = q.length > 0;
 
   const query = useIpos();
+  const { watched } = useWatchlist();
   // Tabs are a function of the date as well as the data: an issue moves from
   // Ongoing to Awaiting the day after it closes, with no new data at all.
   const today = useToday();
@@ -251,7 +261,7 @@ export function IpoList() {
       const tab = bucketOf(target, today);
       const inBoard = board === "all" || target.board === board;
       const pool = inBoard ? scoped : query.data.ipos;
-      const at = rowsFor(pool, tab, "", today).findIndex((r) => r.slug === target.slug);
+      const at = pinWatched(rowsFor(pool, tab, "", today), watched).findIndex((r) => r.slug === target.slug);
       setChosen(true);
       if (!inBoard) setBoardState("all");
       setFilterState(tab);
@@ -294,7 +304,8 @@ export function IpoList() {
     setPage(0);
   }
 
-  const rows = useMemo(() => rowsFor(scoped, filter, q, today), [scoped, filter, q, today]);
+  const recent = useMemo(() => recentResults(query.data?.ipos ?? [], today), [query.data, today]);
+  const rows = useMemo(() => pinWatched(rowsFor(scoped, filter, q, today), watched), [scoped, filter, q, today, watched]);
 
   // The page shown, kept in range as the list changes under it (an issue
   // moving tab can shorten it by one).
@@ -411,6 +422,31 @@ export function IpoList() {
               <NoPansBanner />
             </div>
           )}
+          {/* Results just out, and PANs to check: one tap checks them all. */}
+          {!isSearching && filter === "allotted" && ready && pans.length > 0 && recent.length > 0 && (
+            <Link
+              href="/today"
+              className="mb-3 flex items-center gap-3 rounded-card border border-border p-3 transition-colors hover:bg-row-hover"
+              style={{ background: "radial-gradient(140% 100% at 100% 0%, var(--accent-soft), var(--surface) 55%)" }}
+            >
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-control"
+                style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+                aria-hidden
+              >
+                <ListChecksIcon size={16} weight="bold" />
+              </span>
+              <span className="min-w-0 flex-1 text-[13px]">
+                <span className="font-medium">
+                  {recent.length} result{recent.length === 1 ? "" : "s"} out recently
+                </span>
+                <span className="block text-[12px] text-dim">
+                  Check all {pans.length} PAN{pans.length === 1 ? "" : "s"} against {recent.length === 1 ? "it" : "them"} at once
+                </span>
+              </span>
+              <CaretRightIcon size={14} weight="bold" className="shrink-0 text-dim" aria-hidden />
+            </Link>
+          )}
           <div ref={listTop} className="scroll-mt-3" />
           <IpoListHeader />
           <div className="overflow-hidden rounded-card border border-border bg-surface">
@@ -424,6 +460,9 @@ export function IpoList() {
                   panStoreReady={ready}
                   open={openKey === key}
                   scrollOnOpen={scrollOnOpen}
+                  // Starred, it moves to the top of the list: follow it there
+                  // rather than leave it vanished from a later page.
+                  onWatch={() => shownPage > 0 && goToPage(0)}
                   onToggle={() => {
                     const next = openKey === key ? null : key;
                     setScrollOnOpen(openKey !== null && next !== null);

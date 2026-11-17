@@ -32,6 +32,9 @@ const MARKET_EXTRA_COLUMNS = {
   source_path: 'TEXT',
   // Overall times subscribed, as the source reports it for every board.
   subscription: 'REAL',
+  // Times subscribed by investor category, as JSON: { qib, nii, bhni, shni,
+  // rii, total, updatedAt }. From the source's live subscription report.
+  subscription_categories: 'TEXT',
   // The issue page's day-wise GMP table, as JSON, and when it was read.
   daywise_json: 'TEXT',
   daywise_at: 'TEXT',
@@ -317,6 +320,15 @@ export function recordGmpHistory(source, slug, gmp) {
     .run(source, slug, gmp ?? null);
 }
 
+const parseJson = (s) => {
+  if (!s) return null;
+  try {
+    return JSON.parse(s);
+  } catch {
+    return null;
+  }
+};
+
 const marketRowToApi = (r) => ({
   slug: r.slug,
   name: r.name,
@@ -350,6 +362,7 @@ const marketRowToApi = (r) => ({
   gmpSource: r.gmp_source ?? r.source,
   sourcePath: r.source_path ?? null,
   subscription: r.subscription ?? null,
+  subscriptionCategories: parseJson(r.subscription_categories),
   registrarName: r.registrar_name ?? null,
   registrarUrl: r.registrar_url ?? null,
 });
@@ -378,6 +391,13 @@ const META_COLUMNS = {
   registrarName: 'registrar_name',
   registrarUrl: 'registrar_url',
 };
+
+/** Times subscribed by category for one issue, as read from the source. */
+export function saveSubscriptionCategories(slug, categories) {
+  return getDb()
+    .prepare('UPDATE market_ipos SET subscription_categories = ? WHERE slug = ?')
+    .run(categories ? JSON.stringify(categories) : null, slug).changes;
+}
 
 export function updateMarketMeta(slug, fields) {
   const sets = [];

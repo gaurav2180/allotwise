@@ -6,6 +6,7 @@ import {
   ArrowSquareOutIcon,
   CaretDownIcon,
   SealCheckIcon,
+  StarIcon,
   CurrencyInrIcon,
   TagIcon,
   TrendUpIcon,
@@ -15,9 +16,11 @@ import { Button } from "@/components/ui/button";
 import { PanResult } from "@/components/pan-result";
 import { QuickCheck } from "@/components/quick-check";
 import { AwaitingAllotment } from "@/components/awaiting-allotment";
+import { ApplyMarker } from "@/components/apply-marker";
 import { IpoLogo } from "@/components/ipo-logo";
 import { IpoDetailPanel } from "@/components/ipo-detail";
 import { useAllotmentCheck } from "@/hooks/use-allotment-check";
+import { useWatchlist } from "@/lib/tracking";
 import { useAccordionHeight } from "@/hooks/use-accordion-height";
 import { useToday } from "@/hooks/use-today";
 import type { IpoListItem } from "@/lib/schemas";
@@ -171,6 +174,7 @@ export function IpoRow({
   open,
   scrollOnOpen,
   onToggle,
+  onWatch,
 }: {
   ipo: IpoListItem;
   pans: PanEntry[];
@@ -184,6 +188,8 @@ export function IpoRow({
    *  only earns its place once a switch has shifted the layout around. */
   scrollOnOpen: boolean;
   onToggle: () => void;
+  /** Starred: the list moves to where the row now sits, at the top. */
+  onWatch?: () => void;
 }) {
   const panelId = useId();
   // Shared with the tabs, so the status line and the tab move to a new day in
@@ -232,7 +238,7 @@ export function IpoRow({
   // The allotment call keys off the REGISTRAR slug, which differs from the
   // market slug this row is otherwise identified by.
   const registrarSlug = ipo.allotment.available ? ipo.allotment.ipo : undefined;
-  const check = useAllotmentCheck(registrarSlug);
+  const check = useAllotmentCheck(registrarSlug, { slug: ipo.slug, name: ipo.name, lotSize: ipo.lotSize });
 
   // Coloured by the premium's sign, so a quote with no percentage yet (no
   // price announced) still reads as positive or negative.
@@ -247,6 +253,10 @@ export function IpoRow({
 
   return (
     <div ref={rowRef} className="scroll-mt-3 border-t border-border first:border-t-0">
+      {/* The star sits beside the row's button, not inside it: a button cannot
+          hold another. */}
+      <div className="relative flex items-stretch hover:bg-row-hover">
+      <WatchStar slug={ipo.slug} name={ipo.name} onWatch={onWatch} />
       {/* Mobile-first: identity on one line, the three figures on their own row
           beneath it so all of them fit at 390px. From `sm` there is room to put
           the figures inline and the labels move to the sticky column header. */}
@@ -255,7 +265,7 @@ export function IpoRow({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full flex-col gap-2.5 px-3 py-3 text-left hover:bg-row-hover sm:flex-row sm:items-center sm:gap-4 sm:px-4"
+        className="flex min-w-0 flex-1 flex-col gap-2.5 px-3 py-3 text-left sm:flex-row sm:items-center sm:gap-4 sm:pr-4 sm:pl-0"
       >
         <div className="flex min-w-0 items-center gap-3 sm:flex-1">
           <IpoLogo name={ipo.name} src={ipo.logo} />
@@ -267,6 +277,8 @@ export function IpoRow({
               <span className="shrink-0">{ipo.board === "sme" ? "SME" : "Mainboard"}</span>
             </div>
           </div>
+          {/* Room for the star, which sits over this spot on a phone. */}
+          <span className="w-8 shrink-0 sm:hidden" aria-hidden />
           <CaretDownIcon
             size={14}
             weight="bold"
@@ -292,7 +304,7 @@ export function IpoRow({
               {ipo.listing ? (
                 <span style={{ color: listedColor(ipo.listing.gainPct) }}>
                   ₹{inr(ipo.listing.price)}
-                  <span className="text-[11px]"> ({signedPct(ipo.listing.gainPct)})</span>
+                  <span className="block text-[11px] min-[360px]:inline"> ({signedPct(ipo.listing.gainPct)})</span>
                 </span>
               ) : (
                 <span className="text-dim">—</span>
@@ -306,7 +318,7 @@ export function IpoRow({
                 <span style={{ color: gainColor }}>
                   ₹{inr(ipo.gmp)}
                   {ipo.estGainPct !== null && (
-                    <span className="text-[11px]"> ({signedPct(ipo.estGainPct)})</span>
+                    <span className="block text-[11px] min-[360px]:inline"> ({signedPct(ipo.estGainPct)})</span>
                   )}
                 </span>
               )}
@@ -326,6 +338,7 @@ export function IpoRow({
           style={{ transform: open ? "rotate(0deg)" : "rotate(-90deg)" }}
         />
       </button>
+      </div>
 
       <div id={panelId} style={accordion.outerStyle} inert={accordion.inert} role="region">
         <div ref={detailRef} style={accordion.innerStyle}>
@@ -333,12 +346,46 @@ export function IpoRow({
             <div className="border-t border-border px-3 pb-3 sm:px-4 sm:pb-4">
               {/* Allotment first: checking a result is what the product is for. */}
               <ExpandedBody ipo={ipo} today={today} pans={pans} panStoreReady={panStoreReady} check={check} />
+              {/* Open, or closed and awaiting results: the time to say "I applied". */}
+              {!allotmentPublished(ipo, today) && derivePhase(ipo, today) !== "upcoming" && <ApplyMarker ipo={ipo} />}
               <IpoDetailPanel ipo={ipo} />
             </div>
           )}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Watch an IPO: starred, it stays at the top of whichever tab it is in. On a
+ * phone it sits by the row's arrow, over room the name line leaves for it, so
+ * the figures beneath keep the full width; from `sm` up it is a column of its
+ * own at the row's start.
+ */
+function WatchStar({ slug, name, onWatch }: { slug: string; name: string; onWatch?: () => void }) {
+  const { watched, toggle } = useWatchlist();
+  const on = watched.has(slug);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        toggle(slug);
+        if (!on) onWatch?.();
+      }}
+      aria-pressed={on}
+      aria-label={on ? `Stop watching ${name}` : `Watch ${name}`}
+      title={on ? "Watching — kept at the top" : "Watch — keep at the top"}
+      className="absolute top-3 right-8 z-1 grid size-9 place-items-center sm:static sm:size-auto sm:w-10 sm:shrink-0"
+    >
+      <StarIcon
+        size={16}
+        weight={on ? "fill" : "regular"}
+        className={on ? "" : "text-dim opacity-60 transition-opacity hover:opacity-100"}
+        style={on ? { color: "var(--highlight)" } : undefined}
+        aria-hidden
+      />
+    </button>
   );
 }
 

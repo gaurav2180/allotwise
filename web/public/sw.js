@@ -20,7 +20,7 @@ const OFFLINE_URL = "/offline";
 
 // Pages kept for offline use, by path (an IPO's GMP page is one page for every
 // IPO: it reads which one from the address in the browser).
-const PAGE_PATHS = new Set(["/", "/app", "/pans", "/gmp", "/disclaimer", "/privacy", "/terms", OFFLINE_URL]);
+const PAGE_PATHS = new Set(["/", "/app", "/pans", "/my-ipos", "/today", "/gmp", "/disclaimer", "/privacy", "/terms", OFFLINE_URL]);
 // Market data kept for offline use.
 const DATA_PATTERNS = [/^\/api\/ipos$/, /^\/api\/ipo\/[^/]+$/, /^\/api\/gmp\/[^/]+$/];
 // Never stored, whatever the method.

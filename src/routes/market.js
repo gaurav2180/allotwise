@@ -57,6 +57,7 @@ marketRouter.get('/calendar', (req, res, next) => {
           estListingPrice: i.estListingPrice,
           estGainPct: i.estGainPct,
           subscription: i.subscription,
+          subscriptionCategories: i.subscriptionCategories ?? null,
           source: i.source,
           gmpSource: i.gmpSource,
           sourceUpdatedAt: i.sourceUpdatedAt,

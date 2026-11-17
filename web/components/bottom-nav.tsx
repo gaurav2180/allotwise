@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartLineUpIcon, IdentificationCardIcon } from "@phosphor-icons/react";
+import { BriefcaseIcon, ChartLineUpIcon, IdentificationCardIcon } from "@phosphor-icons/react";
 import { usePans } from "@/hooks/use-pans";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/app", label: "IPOs", Icon: ChartLineUpIcon },
+  { href: "/my-ipos", label: "My IPOs", Icon: BriefcaseIcon },
   { href: "/pans", label: "PANs", Icon: IdentificationCardIcon },
 ];
 
 /**
- * Thumb-reachable navigation on phones only; the top bar keeps the same two
+ * Thumb-reachable navigation on phones only; the top bar keeps the same
  * destinations from `sm` up, so nothing is duplicated on screen at once.
  */
 export function BottomNav() {

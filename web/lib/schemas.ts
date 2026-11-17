@@ -27,6 +27,19 @@ export const calendarRowSchema = z.object({
   estGainPct: z.number().nullable(),
   // Overall times subscribed, as the source reports it.
   subscription: z.number().nullable().default(null),
+  // Times subscribed by investor category, from the source's live report.
+  subscriptionCategories: z
+    .object({
+      total: z.number().nullable(),
+      qib: z.number().nullable(),
+      nii: z.number().nullable(),
+      bhni: z.number().nullable(),
+      shni: z.number().nullable(),
+      rii: z.number().nullable(),
+      updatedAt: z.string().optional(),
+    })
+    .nullable()
+    .default(null),
   source: z.string(),
   gmpSource: z.string().nullable().default(null),
   // The source's own "updated" stamp for the premium, e.g. "2-Oct 11:37".

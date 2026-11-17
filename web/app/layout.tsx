@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var p=location.pathname;if(p==="/"||p==="/app"||p==="/gmp"){window.__awIpos=fetch("/api/ipos",{cache:"no-store"})}}catch(e){}',
+              'try{var p=location.pathname;if(p==="/"||p==="/app"||p==="/gmp"||p==="/my-ipos"||p==="/today"){window.__awIpos=fetch("/api/ipos",{cache:"no-store"})}}catch(e){}',
           }}
         />
         {/* Chrome's "can install" event fires once per page load, often before

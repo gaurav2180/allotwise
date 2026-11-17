@@ -6,8 +6,45 @@
 // (source, slug) and records a history point whenever the premium moves.
 
 import { fetchAll } from '../src/gmp/index.js';
-import { upsertMarketIpo, updateMarketMeta, recordSyncRun, clearStaleGmp, dropSupersededMarketRows } from '../src/db/index.js';
+import { fetchSubscription } from '../src/gmp/investorgain.js';
+import {
+  upsertMarketIpo,
+  updateMarketMeta,
+  recordSyncRun,
+  clearStaleGmp,
+  dropSupersededMarketRows,
+  listMarketIpos,
+  saveSubscriptionCategories,
+} from '../src/db/index.js';
 import { logger } from '../src/lib/logger.js';
+
+/**
+ * Times subscribed by category (retail, sHNI, bHNI, QIB…) for each current
+ * issue, from the source's live subscription report. Joined to issues by the
+ * source's own issue id, the number ending both of its paths for an issue, so
+ * a name spelt differently in the two reports cannot misplace a figure. A
+ * failure here costs only these figures, never the premiums above.
+ */
+async function syncSubscriptionCategories() {
+  try {
+    const rows = await fetchSubscription();
+    const byId = new Map();
+    for (const ipo of listMarketIpos()) {
+      const id = String(ipo.sourcePath ?? '').match(/\/(\d+)\/?$/)?.[1];
+      if (id) byId.set(id, ipo.slug);
+    }
+    const updatedAt = new Date().toISOString();
+    let saved = 0;
+    for (const { issueId, name, ...categories } of rows) {
+      const slug = byId.get(issueId);
+      if (slug) saved += saveSubscriptionCategories(slug, { ...categories, updatedAt });
+    }
+    return saved;
+  } catch (err) {
+    logger.warn('subscription categories not refreshed', { message: err.message });
+    return 0;
+  }
+}
 
 async function main() {
   try {
@@ -50,6 +87,7 @@ async function main() {
     const staleCleared = allOk ? clearStaleGmp(records.map((r) => r.slug)) : 0;
     // A renamed issue lands under a new slug; the old row is the same issue.
     const superseded = allOk ? dropSupersededMarketRows(records) : 0;
+    const subscribed = await syncSubscriptionCategories();
 
     logger.info('gmp sync complete', {
       seen: records.length,
@@ -58,6 +96,7 @@ async function main() {
       quoted: records.filter((r) => r.gmp !== null).length,
       staleCleared,
       superseded,
+      subscribed,
       source: sources.map((s) => `${s.id}:${s.ok ? s.count : 'FAIL'}`).join(','),
     });
     if (sources.some((s) => !s.ok)) process.exitCode = 1;

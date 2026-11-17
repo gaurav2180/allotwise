@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { FROM_LIST_KEY, gmpHistoryQuery, gmpHref } from "@/hooks/use-gmp-history";
 import { GmpSparkline } from "@/components/gmp-sparkline";
+import { AllotmentChances } from "@/components/allotment-chances";
 import {
   ArrowClockwiseIcon,
   BankIcon,
@@ -112,6 +113,8 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
         {values.length >= 2 && <GmpSparkline values={values} width={56} height={18} />}
         <DaywiseIcon />
       </Link>
+
+      <AllotmentChances ipo={ipo} />
 
       <div className="grid grid-cols-2 gap-x-4 divide-y divide-border border-t border-border [&>*:nth-child(2)]:border-t-0">
         <Fact icon={StackIcon} label="Lot Size" value={ipo.lotSize ? inr(ipo.lotSize) : null} />

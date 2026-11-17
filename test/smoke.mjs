@@ -679,3 +679,16 @@ test('gmp: the day-wise history ends on the live premium the list shows', async 
   assert.equal(alignLatest(points, { ...row, sourceUpdatedAt: null }, night), points);
   assert.deepEqual(alignLatest([], row, night), []);
 });
+
+test('investorgain: live subscription report, by category, keyed by issue id', async () => {
+  const { parseSubscription } = await import('../src/gmp/investorgain.js');
+  const cell = (label, inner) => `<td style="text-align:right" data-label="${label}" class="bg-2-"><div class="report-td "><div class="mono-num">${inner}</div></div></td>`;
+  const html = `<table><tr>${cell('Name', '<a href="/subscription/jio-platforms-ipo/2306/" title="Jio Platforms" target="_parent">Jio Platforms</a> <span class="badge">IPO</span>')}${cell('Total', '<b>21.36</b><br><small><b>23rd Oct 19:29</b></small>')}${cell('QIB', '67.15')}${cell('SHNI', '10.20')}${cell('BHNI', '15.88')}${cell('NII', '13.99')}${cell('RII', '4.02')}${cell('Anchor', '')}</tr>
+<tr>${cell('Name', '<a href="/subscription/ajwa-projects-ipo/2017/" title="Ajwa Projects">Ajwa Projects</a>')}${cell('Total', '<b>1.12</b>')}${cell('QIB', '')}${cell('SHNI', '')}${cell('BHNI', '')}${cell('NII', '0.32')}${cell('RII', '1.93')}</tr></table>`;
+  const rows = parseSubscription(html);
+  assert.deepEqual(rows[0], { name: 'Jio Platforms', issueId: '2306', total: 21.36, qib: 67.15, nii: 13.99, bhni: 15.88, shni: 10.2, rii: 4.02 });
+  // An SME issue has no HNI split: blank, not zero.
+  assert.equal(rows[1].shni, null);
+  assert.equal(rows[1].qib, null);
+  assert.equal(rows[1].rii, 1.93);
+});

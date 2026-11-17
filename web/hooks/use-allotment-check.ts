@@ -10,6 +10,7 @@ import {
   type KnownErrorCode,
 } from "@/lib/schemas";
 import type { PanEntry } from "@/lib/pan";
+import { recordCheck } from "@/lib/tracking";
 
 export type PanCheckState =
   | { status: "queued" }
@@ -20,7 +21,7 @@ export type PanCheckState =
 /** Minimum gap between two results appearing, per DESIGN.md. */
 const REVEAL_STAGGER_MS = 260;
 
-async function checkOne(ipo: string, pan: string): Promise<AllotmentResponse> {
+export async function checkOne(ipo: string, pan: string): Promise<AllotmentResponse> {
   let res: Response;
   try {
     // POST so the PAN sits in the body. In a URL it would reach the browser's
@@ -61,7 +62,11 @@ async function checkOne(ipo: string, pan: string): Promise<AllotmentResponse> {
  * IP per hour and total allotment calls per window, so a parallel burst would
  * trip the limiter and lose results that a paced run returns cleanly.
  */
-export function useAllotmentCheck(registrarSlug: string | undefined) {
+export function useAllotmentCheck(
+  registrarSlug: string | undefined,
+  /** The IPO being checked, so each result is remembered for My IPOs. */
+  track?: { slug: string; name: string; lotSize: number | null }
+) {
   const [results, setResults] = useState<Record<string, PanCheckState>>({});
   const lastRevealRef = useRef(0);
 
@@ -87,6 +92,7 @@ export function useAllotmentCheck(registrarSlug: string | undefined) {
         setResults((prev) => ({ ...prev, [entry.id]: { status: "checking" } }));
         try {
           const data = await checkOne(registrarSlug, entry.pan);
+          if (track) recordCheck(track, entry.id, data);
           await reveal(entry.id, { status: "done", data });
         } catch (err) {
           const e = err instanceof ApiError ? err : new ApiError("INTERNAL", "The check failed.");

@@ -318,6 +318,54 @@ export async function fetchGmp({ ref = new Date() } = {}) {
   });
 }
 
+const SUBSCRIPTION_URL = `${ORIGIN}/report/ipo-subscription-live/333/all/`;
+
+/**
+ * The live subscription report: for each current issue, how many times each
+ * investor category has been subscribed. Keyed by the issue's id on the
+ * source -- the number ending both its /subscription/ and /gmp/ paths -- so it
+ * joins to an issue without relying on names matching.
+ *
+ * Categories as the source prints them: QIB; NII (all non-institutional),
+ * split into bHNI (above ₹10 lakh) and sHNI (₹2–10 lakh); RII (retail, up to
+ * ₹2 lakh); and Total. A blank cell is null, not zero: that category has no
+ * figure yet.
+ */
+export function parseSubscription(html) {
+  const out = [];
+  for (const row of html.match(/<tr[\s\S]*?<\/tr>/gi) ?? []) {
+    if (!/data-label="RII"/i.test(row)) continue;
+    const c = cells(row);
+    const link = revealCfEmails(c.Name ?? '').match(/<a[^>]*href="\/subscription\/([a-z0-9-]+)\/(\d+)\/?"[^>]*title="([^"]*)"/i);
+    if (!link) continue;
+    const times = (cell) => {
+      // The first figure in the cell; the Total cell also carries a timestamp.
+      const n = number(stripTags(String(cell ?? '').split(/<br\s*\/?>/i)[0]));
+      return n !== null && n >= 0 ? n : null;
+    };
+    out.push({
+      name: decodeEntities(link[3]).trim(),
+      issueId: link[2],
+      total: times(c.Total),
+      qib: times(c.QIB),
+      nii: times(c.NII),
+      bhni: times(c.BHNI),
+      shni: times(c.SHNI),
+      rii: times(c.RII),
+    });
+  }
+  return out;
+}
+
+export async function fetchSubscription() {
+  return withRetries(async () => {
+    const html = await fetchHtml(SUBSCRIPTION_URL);
+    const rows = parseSubscription(html);
+    if (!rows.length) throw new Error(`InvestorGain subscription report parsed to zero issues (${html.length} bytes)`);
+    return rows;
+  });
+}
+
 /** One issue page: its facts and its day-wise history, from one request. */
 export async function fetchIssue(sourcePath, { ref = new Date() } = {}) {
   if (!/^\/gmp\/[a-z0-9-]+\/\d+\/?$/i.test(String(sourcePath ?? ''))) {
