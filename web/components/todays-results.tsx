@@ -9,7 +9,7 @@ import { checkOne } from "@/hooks/use-allotment-check";
 import { useIpos } from "@/hooks/use-ipos";
 import { usePans } from "@/hooks/use-pans";
 import { useToday } from "@/hooks/use-today";
-import { maskPan } from "@/lib/pan";
+import { maskedBesideLabel } from "@/lib/pan";
 import { ApiError, type IpoListItem } from "@/lib/schemas";
 import { recordCheck, useResults } from "@/lib/tracking";
 import { daysUntil, formatDate } from "@/lib/utils";
@@ -172,7 +172,7 @@ export function TodaysResults() {
                   <li key={pan.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span className="text-[13px]">
                       <span className="font-medium">{pan.label}</span>
-                      <span className="num ml-1.5 text-[12px] text-dim">{maskPan(pan.pan)}</span>
+                      {maskedBesideLabel(pan) && <span className="num ml-1.5 text-[12px] text-dim">{maskedBesideLabel(pan)}</span>}
                     </span>
                     {st?.status === "checking" ? (
                       <span className="text-[12px] text-dim">Checking…</span>

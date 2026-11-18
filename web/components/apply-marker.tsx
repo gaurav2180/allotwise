@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircleIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { usePans } from "@/hooks/use-pans";
-import { maskPan } from "@/lib/pan";
+import { maskedBesideLabel } from "@/lib/pan";
 import type { IpoListItem } from "@/lib/schemas";
 import { useApplications } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
@@ -91,8 +91,8 @@ export function ApplyMarker({ ipo }: { ipo: IpoListItem }) {
               )}
             >
               {on && <CheckCircleIcon size={13} weight="fill" style={{ color: "var(--positive)" }} aria-hidden />}
-              {p.label}
-              <span className="num font-normal text-dim">{maskPan(p.pan)}</span>
+              <span className={maskedBesideLabel(p) ? undefined : "num"}>{p.label}</span>
+              {maskedBesideLabel(p) && <span className="num font-normal text-dim">{maskedBesideLabel(p)}</span>}
             </button>
           );
         })}

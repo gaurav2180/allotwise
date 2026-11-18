@@ -39,6 +39,16 @@ export function maskPan(pan: string): string {
   return `${pan.slice(0, 5)}****${pan.slice(9)}`;
 }
 
+/**
+ * A PAN saved without a name is named by its masked form, so showing the name
+ * and then the masked PAN would print it twice. Returns the masked PAN only when
+ * it adds something beside the name.
+ */
+export function maskedBesideLabel(entry: { label: string; pan: string }): string | null {
+  const masked = maskPan(entry.pan);
+  return entry.label === masked ? null : masked;
+}
+
 export function loadPans(): PanEntry[] {
   if (typeof window === "undefined") return [];
   try {

@@ -1,7 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowClockwiseIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  HourglassMediumIcon,
+  IdentificationCardIcon,
+  LockSimpleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { issueSteps } from "@/components/awaiting-allotment";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { IpoLogo } from "@/components/ipo-logo";
 import { ResultChip } from "@/components/result-chip";
 import { stateLine } from "@/components/ipo-row";
@@ -9,10 +18,10 @@ import { useAllotmentCheck } from "@/hooks/use-allotment-check";
 import { useIpos } from "@/hooks/use-ipos";
 import { usePans } from "@/hooks/use-pans";
 import { useToday } from "@/hooks/use-today";
-import { maskPan, type PanEntry } from "@/lib/pan";
+import { maskedBesideLabel, type PanEntry } from "@/lib/pan";
 import type { IpoListItem } from "@/lib/schemas";
 import { useApplications, useResults, type Application, type CheckResult } from "@/lib/tracking";
-import { allotmentPublished, appIpoHref, capPrice, inr } from "@/lib/utils";
+import { allotmentPublished, appIpoHref, capPrice, cn, inr } from "@/lib/utils";
 
 const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${inr(Math.abs(Math.round(n)))}`;
 const tone = (n: number) => (n > 0 ? "var(--positive)" : n < 0 ? "var(--negative)" : undefined);
@@ -29,6 +38,41 @@ function money(app: Application, ipo: IpoListItem | null, results: Record<string
   if (!price || !ipo.lotSize || allotmentPublished(ipo)) return null;
   const lots = Object.values(app.pans).reduce((n, p) => n + p.lots, 0);
   return { kind: "blocked" as const, value: lots * ipo.lotSize * price };
+}
+
+/** The issue's four dates as a slim segmented track: done, under way, to come. */
+function Journey({ ipo, today }: { ipo: IpoListItem; today: Date }) {
+  const steps = issueSteps(ipo, today).map((s) => (ipo.listing ? { ...s, state: "done" as const } : s));
+  return (
+    <ol className="mt-3.5 grid grid-cols-4 gap-1.5" aria-label="Where this IPO stands">
+      {steps.map((s) => (
+        <li key={s.label} className="min-w-0">
+          <span
+            className="block h-1 rounded-pill"
+            style={{
+              background: s.state === "done" ? "var(--positive)" : s.state === "now" ? "var(--accent)" : "var(--chip-bg)",
+              opacity: s.state === "done" ? 0.75 : 1,
+            }}
+            aria-hidden
+          />
+          <span className={cn("mt-1.5 block truncate text-[11px] font-medium", s.state === "next" && "text-dim")}>
+            {s.label}
+          </span>
+          <span className="num block truncate text-[10px] text-dim">{s.when}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A soft pill for a PAN that has no result yet. */
+function PendingChip({ text }: { text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-pill bg-chip px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-dim">
+      <HourglassMediumIcon size={12} weight="fill" aria-hidden />
+      {text}
+    </span>
+  );
 }
 
 function AppCard({
@@ -52,43 +96,70 @@ function AppCard({
     .filter((p): p is PanEntry => Boolean(p));
   const unchecked = appPans.filter((p) => !results?.[p.id]);
   const m = money(app, ipo, results);
+  const [confirming, setConfirming] = useState(false);
+  const panCount = Object.keys(app.pans).length;
 
   return (
-    <li className="rounded-card border border-border bg-surface p-3 sm:p-4">
+    <li className="rounded-card border border-border bg-surface p-3.5 sm:p-4">
       <div className="flex items-start gap-3">
         <IpoLogo name={app.name} src={ipo?.logo ?? null} />
         <div className="min-w-0 flex-1">
-          <Link href={appIpoHref(app.slug)} className="block truncate text-[14px] font-medium hover:underline">
+          <Link href={appIpoHref(app.slug)} className="block truncate text-[15px] font-semibold tracking-tight hover:underline">
             {app.name}
           </Link>
           <div className="mt-0.5 text-[12px] text-dim">{ipo ? stateLine(ipo, today) : "No longer in the IPO list"}</div>
         </div>
         {m && (
           <div className="shrink-0 text-right">
-            <div className="num text-[14px] font-medium" style={m.kind === "gain" ? { color: tone(m.value) } : undefined}>
-              {m.kind === "gain" ? rupees(m.value) : rupees(m.value)}
+            <div
+              className="num text-[16px] leading-tight font-semibold tracking-tight"
+              style={m.kind === "gain" ? { color: tone(m.value) } : undefined}
+            >
+              {rupees(m.value)}
             </div>
-            <div className="text-[11px] text-dim">{m.kind === "gain" ? "listing gain" : "blocked"}</div>
+            <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-dim">
+              {m.kind === "blocked" && <LockSimpleIcon size={11} weight="fill" aria-hidden />}
+              {m.kind === "gain" ? "listing gain" : "blocked"}
+            </div>
           </div>
         )}
       </div>
 
-      <ul className="mt-3 divide-y divide-border border-t border-border">
+      {ipo && <Journey ipo={ipo} today={today} />}
+
+      <ul className="mt-3.5 space-y-1.5">
         {Object.entries(app.pans).map(([id, p]) => {
           const pan = pans.find((x) => x.id === id);
           const r = results?.[id];
           const state = check.results[id];
+          const extra = pan ? maskedBesideLabel(pan) : null;
           return (
-            <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <div className="min-w-0 text-[13px]">
-                <span className="font-medium">{pan?.label ?? "Removed PAN"}</span>
-                {pan && <span className="num ml-1.5 text-[12px] text-dim">{maskPan(pan.pan)}</span>}
-                <span className="num ml-1.5 text-[12px] text-dim">
-                  · {p.lots} lot{p.lots === 1 ? "" : "s"}
+            <li
+              key={id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-control px-3 py-2"
+              style={{ background: "color-mix(in srgb, var(--chip-bg) 60%, transparent)" }}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className="grid size-7 shrink-0 place-items-center rounded-pill text-dim"
+                  style={{ background: "var(--surface)", boxShadow: "inset 0 0 0 1px var(--border)" }}
+                  aria-hidden
+                >
+                  <IdentificationCardIcon size={14} />
                 </span>
+                <div className="min-w-0 leading-tight">
+                  <div className={cn("truncate text-[13px] font-medium", !extra && pan && "num")}>
+                    {pan?.label ?? "Removed PAN"}
+                  </div>
+                  <div className="num mt-0.5 text-[11px] text-dim">
+                    {extra ? `${extra} · ` : ""}
+                    {p.lots} lot{p.lots === 1 ? "" : "s"}
+                    {ipo?.lotSize ? ` · ${inr(p.lots * ipo.lotSize)} shares` : ""}
+                  </div>
+                </div>
               </div>
               {state?.status === "checking" || state?.status === "queued" ? (
-                <span className="text-[12px] text-dim">Checking…</span>
+                <PendingChip text="Checking…" />
               ) : state?.status === "error" ? (
                 <span className="text-[12px]" style={{ color: "var(--negative)" }}>
                   {state.message}
@@ -96,14 +167,14 @@ function AppCard({
               ) : r ? (
                 <ResultChip result={r} lotSize={ipo?.lotSize ?? null} />
               ) : (
-                <span className="text-[12px] text-dim">{registrarSlug ? "Not checked yet" : "Awaiting results"}</span>
+                <PendingChip text={registrarSlug ? "Not checked yet" : "Awaiting results"} />
               )}
             </li>
           );
         })}
       </ul>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
         {registrarSlug && appPans.length > 0 ? (
           <button
             type="button"
@@ -116,17 +187,38 @@ function AppCard({
             {unchecked.length ? "Check results" : "Check again"}
           </button>
         ) : (
-          <span />
+          <Link href={appIpoHref(app.slug)} className="text-[12px] font-medium text-dim hover:text-text">
+            View IPO &rarr;
+          </Link>
         )}
         <button
           type="button"
-          onClick={onRemove}
+          onClick={() => setConfirming(true)}
           aria-label={`Remove ${app.name} from My IPOs`}
-          className="grid size-8 place-items-center rounded-control text-dim hover:bg-row-hover hover:text-text"
+          aria-haspopup="dialog"
+          className="inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-[12px] text-dim hover:bg-row-hover hover:text-text"
         >
-          <TrashIcon size={14} />
+          <TrashIcon size={13} aria-hidden />
+          Remove
         </button>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title={`Remove ${app.name}?`}
+          body={
+            <>
+              It comes off My IPOs on this device, with the {panCount} PAN{panCount === 1 ? "" : "s"} and lots you
+              marked. You can mark it applied again from the IPO.
+            </>
+          }
+          confirmLabel="Remove"
+          onConfirm={() => {
+            setConfirming(false);
+            onRemove();
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </li>
   );
 }
@@ -176,10 +268,12 @@ export function MyIpos() {
   let allottedIn = 0;
   let gain = 0;
   let gainKnown = false;
+  let blocked = 0;
   for (const app of apps) {
     const r = results[app.slug];
     if (Object.keys(app.pans).some((id) => r?.[id]?.sharesAllotted)) allottedIn++;
     const m = money(app, byslug.get(app.slug) ?? null, r);
+    if (m?.kind === "blocked") blocked += m.value;
     if (m?.kind === "gain") {
       gain += m.value;
       gainKnown = true;
@@ -188,17 +282,23 @@ export function MyIpos() {
 
   return (
     <div>
-      <div className="mb-4 grid grid-cols-3 gap-2">
-        {[
-          ["Applied", `${apps.length}`],
-          ["Allotted", `${allottedIn}`],
-          ["Listing gains", gainKnown ? rupees(gain) : "—"],
-        ].map(([label, value], i) => (
-          <div key={label} className="rounded-card border border-border bg-surface px-3 py-2.5">
-            <div className="text-[11px] text-dim">{label}</div>
-            <div className="num mt-0.5 text-[16px] font-semibold" style={i === 2 && gainKnown ? { color: tone(gain) } : undefined}>
+      <div className="mb-4 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-card border border-border bg-surface">
+        {(
+          [
+            ["Applied", `${apps.length}`, blocked ? `${rupees(blocked)} blocked` : `IPO${apps.length === 1 ? "" : "s"}`],
+            ["Allotted", `${allottedIn}`, `of ${apps.length}`],
+            ["Gains", gainKnown ? rupees(gain) : "—", gainKnown ? "on allotted shares" : "after listing"],
+          ] as const
+        ).map(([label, value, sub], i) => (
+          <div key={label} className="min-w-0 px-2.5 py-3 min-[400px]:px-3 sm:px-4">
+            <div className="truncate text-[10px] font-medium tracking-wide text-dim uppercase min-[400px]:text-[11px]">{label}</div>
+            <div
+              className="num mt-1 text-[16px] leading-tight font-semibold tracking-tight min-[400px]:text-[20px] sm:text-[24px]"
+              style={i === 2 && gainKnown ? { color: tone(gain) } : undefined}
+            >
               {value}
             </div>
+            <div className="num mt-0.5 text-[11px] leading-snug text-dim">{sub}</div>
           </div>
         ))}
       </div>
