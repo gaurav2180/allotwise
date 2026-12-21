@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useIpos } from "@/hooks/use-ipos";
 import type { IpoListItem } from "@/lib/schemas";
-import { appIpoHref, inr } from "@/lib/utils";
+import { appIpoHref, expectedGain, inr, times, wholePct } from "@/lib/utils";
 
 const tone = (n: number | null) =>
   n === null || n === 0 ? "var(--dim)" : n > 0 ? "var(--positive)" : "var(--negative)";
@@ -12,7 +12,8 @@ const soft = (n: number | null) =>
   n === null || n === 0 ? "var(--chip-bg)" : n > 0 ? "var(--positive-soft)" : "var(--negative-soft)";
 
 function Item({ r, hidden }: { r: IpoListItem; hidden?: boolean }) {
-  const pct = r.estGainPct;
+  const gain = expectedGain(r);
+  const pct = gain.pct;
   const Caret = (pct ?? r.gmp ?? 0) < 0 ? CaretDownIcon : CaretUpIcon;
   return (
     <Link
@@ -30,9 +31,26 @@ function Item({ r, hidden }: { r: IpoListItem; hidden?: boolean }) {
         </span>
       )}
       <span className="font-medium">{r.name}</span>
-      <span className="num font-medium" style={{ color: tone(r.gmp) }}>
-        {r.gmp === null ? "—" : `₹${inr(r.gmp)}`}
-      </span>
+      {gain.kind === "estimate" && pct !== null ? (
+        // No premium is published any more: the expected gain, estimated
+        // from subscription, and the subscription itself.
+        <>
+          <span className="num text-dim">{times(r.listingEstimate?.subscription ?? null)}</span>
+          <span
+            className="num inline-flex items-center gap-0.5 rounded-pill px-1.5 py-0.5 text-[11px] font-medium"
+            style={{ color: tone(pct), background: soft(pct) }}
+          >
+            <Caret size={10} weight="fill" aria-hidden />
+            est. ~{wholePct(pct)}
+          </span>
+        </>
+      ) : r.gmp === null ? (
+        <span className="num text-dim">{r.subscription?.overall != null ? times(r.subscription.overall) : "—"}</span>
+      ) : (
+        <span className="num font-medium" style={{ color: tone(r.gmp) }}>
+          ₹{inr(r.gmp)}
+        </span>
+      )}
       {r.gmp !== null && (
         <span
           className="num inline-flex items-center gap-0.5 rounded-pill px-1.5 py-0.5 text-[11px] font-medium"
@@ -48,7 +66,7 @@ function Item({ r, hidden }: { r: IpoListItem; hidden?: boolean }) {
 
 /**
  * A market-ticker strip of every issue not yet listed — upcoming, open, or
- * closed and awaiting listing — with its live GMP. It drifts slowly, pauses
+ * closed and awaiting listing — with its subscription and, once bidding closes, its expected listing gain. It drifts slowly, pauses
  * under the pointer or keyboard focus, and becomes a hand-scrolled strip for
  * anyone who has asked for reduced motion.
  */
@@ -57,7 +75,7 @@ export function Ticker() {
 
   const items = (data?.ipos ?? [])
     .filter((r) => !r.listing && !r.listedOn && r.status !== "listed")
-    .sort((a, b) => (b.estGainPct ?? -Infinity) - (a.estGainPct ?? -Infinity));
+    .sort((a, b) => (expectedGain(b).pct ?? -Infinity) - (expectedGain(a).pct ?? -Infinity));
 
   return (
     <div className="aw-marquee-host relative flex items-center border-b border-border bg-surface">
@@ -66,7 +84,7 @@ export function Ticker() {
           <span className="aw-live-ping absolute inset-0 rounded-full" style={{ background: "var(--positive)" }} />
           <span className="relative size-2 rounded-full" style={{ background: "var(--positive)" }} />
         </span>
-        <span className="text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase">Live GMP</span>
+        <span className="text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase">Live IPOs</span>
         {!isPending && <span className="num hidden text-[11px] text-dim sm:inline">{items.length} IPOs</span>}
       </div>
 
@@ -76,7 +94,7 @@ export function Ticker() {
           maskImage: "linear-gradient(to right, transparent, black 40px, black calc(100% - 64px), transparent)",
           WebkitMaskImage: "linear-gradient(to right, transparent, black 40px, black calc(100% - 64px), transparent)",
         }}
-        aria-label="IPOs not yet listed, with grey market premium"
+        aria-label="IPOs not yet listed, with subscription and expected listing gain"
       >
         {isPending && (
           <div className="flex gap-6 px-6">

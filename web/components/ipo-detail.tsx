@@ -19,8 +19,18 @@ import {
   StorefrontIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react";
-import type { IpoListItem } from "@/lib/schemas";
-import { estProfitPerLot, formatIssueSize, listingGainPerLot, formatLongDate, formatPriceBand, inr } from "@/lib/utils";
+import type { IpoListItem, ListingEstimate } from "@/lib/schemas";
+import {
+  expectedProfitPerLot,
+  formatIssueSize,
+  listingGainPerLot,
+  formatLongDate,
+  formatPriceBand,
+  inr,
+  pctRange,
+  times,
+  wholePct,
+} from "@/lib/utils";
 
 type Icon = React.ComponentType<{ size?: number; weight?: "regular"; className?: string }>;
 
@@ -71,10 +81,43 @@ const signColor = (n: number | null) =>
  * The issue at a glance: lot, price, estimated profit, size and the four
  * dates. Everything is on the row already, so nothing is fetched here.
  */
+/**
+ * The expected listing gain, said in words with its basis: which past issues
+ * it comes from and how often those lost. Replaces the premium, which no
+ * source publishes since SEBI's advisory of 16 Dec 2026.
+ */
+function EstimateNote({ ipo, estimate }: { ipo: IpoListItem; estimate: ListingEstimate }) {
+  const [lo, hi] = estimate.similarSubscription;
+  const board = ipo.board === "sme" ? "SME" : "mainboard";
+  return (
+    <div className="-mx-2 mb-1 rounded-control px-2 py-2">
+      <div className="flex items-baseline gap-3">
+        <span className="shrink-0 text-[12px] text-dim">Expected listing gain</span>
+        <span className="num min-w-0 flex-1 text-[13px] font-medium" style={{ color: signColor(estimate.median) }}>
+          {pctRange(estimate.low, estimate.high)}
+          <span className="ml-1.5 text-[11px] font-normal text-dim">typical {wholePct(estimate.median)}</span>
+        </span>
+      </div>
+      <p className="mt-1 text-[11px] leading-snug text-dim">
+        How the {estimate.sample} past {board} IPOs subscribed closest to this one ({times(lo)} to {times(hi)}) listed:
+        the middle half gained {pctRange(estimate.low, estimate.high)}
+        {estimate.lossShare > 0
+          ? `, and ${Math.round(estimate.lossShare * 100)}% listed below their issue price.`
+          : ", and none listed below its issue price."}{" "}
+        {estimate.final
+          ? `Based on the final subscription of ${times(estimate.subscription)}.`
+          : `Based on ${times(estimate.subscription)} so far: bidding closes today, and most institutional bids come on the last day.`}{" "}
+        Not GMP, which no source publishes now.
+      </p>
+    </div>
+  );
+}
+
 export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
   // Once listed, what a lot really made replaces what the premium forecast.
   const listed = Boolean(ipo.listing);
-  const profit = listed ? listingGainPerLot(ipo.lotSize, ipo.listing) : estProfitPerLot(ipo.lotSize, ipo.gmp);
+  const profit = listed ? listingGainPerLot(ipo.lotSize, ipo.listing) : expectedProfitPerLot(ipo);
+  const estimate = !listed && ipo.gmp === null ? ipo.listingEstimate : null;
   const router = useRouter();
 
   // Opening a row is the signal someone may open the GMP page next, so both
@@ -85,9 +128,13 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
   }, [router, ipo.slug]);
   const history = useQuery(gmpHistoryQuery(ipo.slug));
   const values = history.data?.history.map((p) => p.gmp) ?? [];
+  // Issues since 16 Dec 2026 have no day-wise premium to show: no source
+  // publishes one. The link stays for older issues that do have a history.
+  const showHistory = values.length >= 2 || (history.isPending && ipo.gmp !== null);
 
   return (
     <div className="pt-2">
+      {showHistory && (
       <Link
         href={gmpHref(ipo.slug)}
         onClick={() => {
@@ -113,6 +160,9 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
         {values.length >= 2 && <GmpSparkline values={values} width={56} height={18} />}
         <DaywiseIcon />
       </Link>
+      )}
+
+      {estimate && <EstimateNote ipo={ipo} estimate={estimate} />}
 
       <AllotmentChances ipo={ipo} />
 
@@ -121,7 +171,7 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
         <Fact icon={MoneyIcon} label="Price Range" value={formatPriceBand(ipo.priceBand)} />
         <Fact
           icon={TrendUpIcon}
-          label={listed ? "Listing Gain / Lot" : "Est. Profit / Lot"}
+          label={listed ? "Listing Gain / Lot" : estimate ? "Typical Gain / Lot" : "Est. Profit / Lot"}
           value={profit !== null ? `${profit < 0 ? "−" : ""}₹${inr(Math.abs(profit))}` : null}
           color={signColor(profit)}
         />
@@ -135,7 +185,11 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
       <p className="mt-2 text-[11px] text-dim">
         {listed
           ? "Listing gain is lot size × (listing price − issue price), before any later move in the share price."
-          : "Est. profit is lot size × GMP. GMP is unofficial and moves daily."}{" "}
+          : estimate
+            ? "Typical gain is lot size × issue price × the typical listing gain above. An estimate, not a promise."
+            : ipo.gmp !== null
+              ? "Est. profit is lot size × GMP. GMP is unofficial and moves daily."
+              : "The expected listing gain appears once bidding closes, from how many times the issue was subscribed."}{" "}
         <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
           Disclaimer
         </Link>

@@ -56,6 +56,64 @@ export function estProfitPerLot(lotSize: number | null | undefined, gmp: number 
 }
 
 /**
+ * The expected listing gain as a percentage, before listing: the premium's
+ * when a source quotes one, else the subscription-based estimate's median.
+ * `kind` says which, so a screen can label it honestly.
+ */
+export function expectedGain(r: {
+  gmp: number | null;
+  estGainPct: number | null;
+  listingEstimate?: { median: number } | null;
+}): { pct: number | null; kind: "gmp" | "estimate" | null } {
+  if (r.gmp !== null) return { pct: r.estGainPct, kind: "gmp" };
+  if (r.listingEstimate) return { pct: r.listingEstimate.median, kind: "estimate" };
+  return { pct: null, kind: null };
+}
+
+/**
+ * A whole, signed percent: "+16%", "−3%", "0%". For estimates, whose spread is
+ * several points wide, so decimals would claim a precision they do not have.
+ */
+export function wholePct(n: number): string {
+  const r = Math.round(n);
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r)}%`;
+}
+
+/** A gain range for a narrow cell: "+7% to +28%". */
+export function pctRange(low: number, high: number): string {
+  return `${wholePct(low)} to ${wholePct(high)}`;
+}
+
+/**
+ * Expected profit on one lot from a percentage gain on the cap price: what
+ * `estProfitPerLot` gives from a premium, for the subscription-based estimate.
+ */
+export function profitPerLotFromPct(
+  lotSize: number | null | undefined,
+  priceBand: string | null | undefined,
+  pct: number | null | undefined
+): number | null {
+  const price = capPrice(priceBand);
+  if (!lotSize || lotSize <= 0 || !price || pct === null || pct === undefined) return null;
+  // Whole rupees: the estimate is several points wide, so paise mean nothing.
+  return Math.round((lotSize * price * pct) / 100);
+}
+
+/**
+ * The profit per lot to show before listing: from the premium when there is
+ * one, else from the estimate's median.
+ */
+export function expectedProfitPerLot(r: {
+  lotSize: number | null;
+  priceBand: string | null;
+  gmp: number | null;
+  listingEstimate?: { median: number } | null;
+}): number | null {
+  if (r.gmp !== null) return estProfitPerLot(r.lotSize, r.gmp);
+  return profitPerLotFromPct(r.lotSize, r.priceBand, r.listingEstimate?.median);
+}
+
+/**
  * What one lot actually gained (or lost) on listing: lot size times the move
  * from the issue price to the price it listed at. The realised counterpart of
  * `estProfitPerLot`, which is only a forecast until the issue lists.

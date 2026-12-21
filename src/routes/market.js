@@ -1,5 +1,13 @@
 import { Router } from 'express';
-import { listMarketIpos, getMarketIpoBySlug, registrarSlugForMarket, getDaywise, saveDaywise } from '../db/index.js';
+import {
+  listMarketIpos,
+  getMarketIpoBySlug,
+  registrarSlugForMarket,
+  getDaywise,
+  saveDaywise,
+  listListingHistory,
+} from '../db/index.js';
+import { estimateListingGain } from '../lib/listingEstimate.js';
 import { availableSources, mergeBySlug, source } from '../gmp/index.js';
 import { alignLatest } from '../gmp/alignLatest.js';
 import { registrarModuleFor } from '../lib/coverage.js';
@@ -36,6 +44,7 @@ marketRouter.get('/calendar', (req, res, next) => {
     const filters = parseFilters(req.query);
     const rows = listMarketIpos(filters);
     const ipos = filters.source ? rows : mergeBySlug(rows);
+    const history = listListingHistory();
     res.json({
       count: ipos.length,
       filters,
@@ -63,6 +72,9 @@ marketRouter.get('/calendar', (req, res, next) => {
           sourceUpdatedAt: i.sourceUpdatedAt,
           logo: i.logo,
           listingPrice: i.listingPrice,
+          // What past issues subscribed like this one gained on listing. Not a
+          // premium: see src/lib/listingEstimate.js.
+          listingEstimate: estimateListingGain(i, history),
           // inApp: whether we query this issue's registrar ourselves, so the app
           // can wait for it to publish rather than going by the date alone.
           allotment: link
@@ -146,6 +158,7 @@ marketRouter.get('/gmp', async (req, res, next) => {
     const filters = parseFilters(req.query);
     const rows = listMarketIpos(filters);
     const ipos = filters.source ? rows : mergeBySlug(rows);
+    const history = listListingHistory();
     res.json({
       count: ipos.length,
       filters,
@@ -160,6 +173,7 @@ marketRouter.get('/gmp', async (req, res, next) => {
         priceBand: i.priceBand,
         estListingPrice: i.estListingPrice,
         estGainPct: i.estGainPct,
+        listingEstimate: estimateListingGain(i, history),
         source: i.source,
         sourceUpdatedAt: i.sourceUpdatedAt,
       })),
@@ -206,6 +220,8 @@ marketRouter.get('/ipo/:slug', (req, res, next) => {
         sourceUpdatedAt: r.sourceUpdatedAt,
       })),
       subscription: primary.subscription !== null ? { overall: primary.subscription, source: primary.source } : null,
+      listingPrice: primary.listingPrice ?? null,
+      listingEstimate: estimateListingGain(primary, listListingHistory()),
       allotment: link ? { available: true, ipo: link.registrar_slug } : { available: false },
       attribution,
     });

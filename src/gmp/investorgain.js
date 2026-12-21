@@ -380,3 +380,49 @@ export async function fetchIssue(sourcePath, { ref = new Date() } = {}) {
   const html = await withRetries(() => fetchHtml(`${ORIGIN}${sourcePath}`));
   return { ...parseIssuePage(html), history: parseHistory(html, { ref }) };
 }
+
+/**
+ * The performance report for one board and year: every issue that listed, how
+ * many times it was subscribed overall, and what it gained on its listing
+ * price. This is the history the expected listing gain is estimated from, now
+ * that no source publishes grey market premiums.
+ *
+ * The page shows 100 rows; the whole year is in its data payload, one object
+ * per issue, keyed by the same issue id as the live table's /gmp/ paths.
+ */
+export function parsePerformance(html) {
+  const text = payloadText(html);
+  const byId = new Map();
+  for (const m of text.matchAll(/\{"~orderby"[^{}]*?"~str_listing_gain_in_per"[^{}]*\}/g)) {
+    const o = m[0];
+    const field = (k) => o.match(new RegExp(`"${k.replace(/[~()]/g, '\\$&')}"\\s*:\\s*"?([^",}]*)`))?.[1] ?? null;
+    const issueId = field('~id');
+    const subscription = number(field('Sub'));
+    const listingGainPct = number(field('~str_listing_gain_in_per'));
+    if (!issueId || subscription === null || subscription < 0 || listingGainPct === null) continue;
+    // The name carries a board badge's markup, quotes and all, so it is cut
+    // between its own key and the next one rather than matched as a string.
+    const start = o.indexOf('"IPO":"');
+    const end = o.indexOf('","Symbol"');
+    const name = start >= 0 && end > start ? stripTags(o.slice(start + 7, end).replace(/<span[^>]*badge[\s\S]*?<\/span>/gi, '')) : '';
+    byId.set(issueId, {
+      issueId,
+      name: name || null,
+      board: field('~IPO_Category') === 'SME' ? 'sme' : 'mainboard',
+      listingDate: /^\d{4}-\d{2}-\d{2}/.test(field('~orderby') ?? '') ? field('~orderby').slice(0, 10) : null,
+      subscription,
+      listingGainPct,
+    });
+  }
+  return [...byId.values()];
+}
+
+export async function fetchPerformance({ board, year }) {
+  const url = `${ORIGIN}/report/ipo-performance-tracker/377/${board === 'sme' ? 'sme' : 'ipo'}/?year=${year}`;
+  return withRetries(async () => {
+    const html = await fetchHtml(url);
+    const rows = parsePerformance(html);
+    if (!rows.length) throw new Error(`InvestorGain performance report parsed to zero issues (${html.length} bytes, ${board} ${year})`);
+    return rows;
+  });
+}

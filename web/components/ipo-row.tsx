@@ -31,12 +31,15 @@ import {
   allotmentPublished,
   cn,
   derivePhase,
+  expectedGain,
   formatDate,
   formatPriceBand,
   inr,
+  pctRange,
   relativeDay,
   signedPct,
   times,
+  wholePct,
 } from "@/lib/utils";
 
 /**
@@ -159,7 +162,7 @@ export function IpoListHeader() {
         <HeaderCell label="Issue price" icon={CurrencyInrIcon} className={COL.price} />
         {/* An issue that has listed shows the price it listed at here instead
             of a premium that has been superseded, so the label covers both. */}
-        <HeaderCell label="GMP / Listed" icon={TrendUpIcon} className={COL.gmp} />
+        <HeaderCell label="Est. gain / Listed" icon={TrendUpIcon} className={COL.gmp} />
         <HeaderCell label="Subs" icon={UsersIcon} className={COL.subs} />
       </div>
       <span className="w-4 shrink-0" />
@@ -242,7 +245,8 @@ export function IpoRow({
 
   // Coloured by the premium's sign, so a quote with no percentage yet (no
   // price announced) still reads as positive or negative.
-  const gain = ipo.estGainPct ?? ipo.gmp ?? 0;
+  const expected = expectedGain(ipo);
+  const gain = expected.kind === "gmp" ? (ipo.estGainPct ?? ipo.gmp ?? 0) : (expected.pct ?? 0);
   const gainColor = gain > 0 ? "var(--positive)" : gain < 0 ? "var(--negative)" : "var(--dim)";
   // Listed either way: with a published debut price, or by date alone.
   const hasListed = Boolean(ipo.listing || ipo.listedOn);
@@ -311,9 +315,24 @@ export function IpoRow({
               )}
             </Stat>
           ) : (
-            <Stat label="GMP" icon={TrendUpIcon} className={COL.gmp}>
+            <Stat label={ipo.gmp !== null ? "GMP" : "Est. gain"} icon={TrendUpIcon} className={COL.gmp}>
               {ipo.gmp === null ? (
-                "—"
+                ipo.listingEstimate ? (
+                  // Estimated from subscription (no source quotes GMP any
+                  // more): the typical gain, with the middle half beneath.
+                  <span
+                    style={{ color: gainColor }}
+                    title={`What past IPOs subscribed like this one gained on listing${ipo.listingEstimate.final ? "" : " (subscription so far)"}`}
+                  >
+                    ~{wholePct(ipo.listingEstimate.median)}
+                    <span className="block text-[11px] text-dim">
+                      {pctRange(ipo.listingEstimate.low, ipo.listingEstimate.high)}
+                      {!ipo.listingEstimate.final && <span className="hidden sm:inline"> so far</span>}
+                    </span>
+                  </span>
+                ) : (
+                  "—"
+                )
               ) : (
                 <span style={{ color: gainColor }}>
                   ₹{inr(ipo.gmp)}

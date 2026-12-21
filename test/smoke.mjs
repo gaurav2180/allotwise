@@ -30,7 +30,9 @@ import {
   parseIssuePage as parseIgIssuePage,
   dayMonth,
   decodeCfEmail,
+  parsePerformance,
 } from '../src/gmp/investorgain.js';
+import { estimateListingGain, istToday } from '../src/lib/listingEstimate.js';
 import { mergeBySlug } from '../src/gmp/index.js';
 import { nameTokens, matchScore, bestMatch } from '../src/lib/ipoMatch.js';
 
@@ -551,6 +553,49 @@ test('investorgain table without a GMP column still lists every issue', () => {
   assert.equal(row.lotSize, 118);
   assert.equal(row.subscription, 132.64);
   assert.equal(row.listingDate, '2026-12-18');
+});
+
+test('performance report: every listing in the payload, SME badge left out of the name', () => {
+  // Escaped as the page embeds it: a JSON string inside a script push.
+  const obj = (o) => JSON.stringify(JSON.stringify(o)).slice(1, -1);
+  const html = `<script>self.__next_f.push([1,"${obj({
+    '~orderby': '2026-12-18T04:07:05.000Z', IPO: 'Atomberg Technologies ', Symbol: 'ATOMBERG', Sub: '132.64x', '~id': 2381,
+    '~IPO_Category': 'IPO', '~str_listing_gain_in_per': 30.71,
+  })},${obj({
+    '~orderby': '2026-12-18T04:07:05.000Z', IPO: 'Govindah Nutrition <span class="badge rounded-pill bg-secondary">SME</span>', Symbol: '545071',
+    Sub: '2.18x', '~id': 2002, '~IPO_Category': 'SME', '~str_listing_gain_in_per': -20,
+  })}"])</script>`;
+  const rows = parsePerformance(html);
+  assert.deepEqual(rows, [
+    { issueId: '2381', name: 'Atomberg Technologies', board: 'mainboard', listingDate: '2026-12-18', subscription: 132.64, listingGainPct: 30.71 },
+    { issueId: '2002', name: 'Govindah Nutrition', board: 'sme', listingDate: '2026-12-18', subscription: 2.18, listingGainPct: -20 },
+  ]);
+});
+
+test('listing estimate: from the nearest past issues on the same board, only once bidding ends', () => {
+  const now = new Date('2026-12-21T06:00:00Z'); // 11:30 in India
+  assert.equal(istToday(new Date('2026-12-21T20:00:00Z')), '2026-12-22', 'India is past midnight');
+  // Mainboard: gain rises with subscription. SME rows must never be used.
+  const history = [];
+  for (let i = 1; i <= 60; i++) history.push({ board: 'mainboard', subscription: i * 5, listingGainPct: i / 2 });
+  for (let i = 1; i <= 60; i++) history.push({ board: 'sme', subscription: i * 5, listingGainPct: -50 });
+
+  const closed = { board: 'mainboard', status: 'closed', closeDate: '2026-12-18', subscription: 150, listingPrice: null };
+  const e = estimateListingGain(closed, history, { now });
+  assert.equal(e.sample, 40);
+  assert.equal(e.final, true);
+  assert.ok(e.low < e.median && e.median < e.high);
+  assert.ok(e.median > 10 && e.median < 20, `median ${e.median} is from issues near 150x`);
+  assert.equal(e.lossShare, 0, 'no SME row crept in');
+
+  const lastDay = estimateListingGain({ ...closed, status: 'open', closeDate: '2026-12-21' }, history, { now });
+  assert.equal(lastDay.final, false, 'last day of bidding is a figure so far');
+
+  assert.equal(estimateListingGain({ ...closed, status: 'open', closeDate: '2026-12-22' }, history, { now }), null, 'not before the last day');
+  assert.equal(estimateListingGain({ ...closed, status: 'upcoming' }, history, { now }), null);
+  assert.equal(estimateListingGain({ ...closed, listingPrice: 160 }, history, { now }), null, 'a listed issue has a real gain');
+  assert.equal(estimateListingGain({ ...closed, subscription: null }, history, { now }), null);
+  assert.equal(estimateListingGain(closed, history.slice(0, 10), { now }), null, 'too little history');
 });
 
 test('bigshare lookup: not found, one application, several, and throttling', () => {

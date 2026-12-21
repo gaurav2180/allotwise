@@ -41,6 +41,16 @@ whether allotment can be checked here.
 
 `status` is `upcoming\|open\|closed\|listed`; `board` is `mainboard\|sme`.
 
+**GMP and the expected listing gain.** No source publishes grey market premiums
+since SEBI's advisory of 16 Dec 2026, so `gmp` is `null` for current issues.
+`/calendar`, `/gmp` and `/ipo/<slug>` instead carry `listingEstimate`: what the
+40 past listings on the same board with the nearest subscription gained on
+listing (`low`/`median`/`high` are the 25th, 50th and 75th percentiles,
+`lossShare` the share that listed below issue price). It appears once bidding
+has closed, or on the last day with `final: false`. The past listings come from
+InvestorGain's performance report, refreshed by `npm run sync:gmp` (three years
+the first time, then every 12 hours). Logic in `src/lib/listingEstimate.js`.
+
 Response:
 
 ```json

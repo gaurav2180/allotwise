@@ -13,7 +13,7 @@ export default function AppPage() {
       <div className="mb-5">
         <h1 className="text-xl font-semibold tracking-tight">IPOs</h1>
         <p className="mt-1 text-[13px] text-dim">
-          Grey market premium and subscription for current issues. Expand a row to check allotment
+          Subscription and expected listing gain for current issues. Expand a row to check allotment
           for your saved PANs.
         </p>
       </div>

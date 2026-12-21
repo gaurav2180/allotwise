@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { IpoLogo } from "@/components/ipo-logo";
 import { useIpos } from "@/hooks/use-ipos";
-import { appIpoHref, derivePhase, estProfitPerLot, inr, signedPct } from "@/lib/utils";
+import { appIpoHref, derivePhase, expectedGain, expectedProfitPerLot, inr, pctRange, signedPct, wholePct } from "@/lib/utils";
 
 const tone = (n: number | null) =>
   n === null || n === 0 ? "var(--dim)" : n > 0 ? "var(--positive)" : "var(--negative)";
@@ -12,30 +12,37 @@ const tone = (n: number | null) =>
 /**
  * The hero's right half: the product's actual board, running against the live
  * API. Not a screenshot and not seeded data — if the service is down it says so
- * rather than showing invented rows. Each premium is drawn as a bar against the
- * strongest one, so the board reads at a glance the way a quote screen does.
+ * rather than showing invented rows. Each expected gain is drawn as a bar
+ * against the strongest one, so the board reads at a glance the way a quote
+ * screen does.
+ *
+ * The gain is a grey market premium when a source quotes one, and otherwise
+ * the estimate from subscription -- the only kind since SEBI's advisory of 16
+ * Dec 2026 ended published GMP.
  */
 export function LiveGmp() {
   const { data, isPending, isError, isFetching } = useIpos();
 
-  // Everything not yet listed — closed issues awaiting listing still trade in
-  // the grey market, and are often the ones people are watching most closely.
+  // Everything not yet listed that has an expected gain: closed issues
+  // awaiting listing, and open ones on their last day of bidding.
   const rows = (data?.ipos ?? [])
-    .filter((r) => !r.listing && !r.listedOn && r.status !== "listed" && r.gmp !== null)
-    .sort((a, b) => (b.estGainPct ?? -Infinity) - (a.estGainPct ?? -Infinity))
+    .filter((r) => !r.listing && !r.listedOn && r.status !== "listed" && expectedGain(r).kind !== null)
+    .map((r) => ({ r, gain: expectedGain(r) }))
+    .sort((a, b) => (b.gain.pct ?? -Infinity) - (a.gain.pct ?? -Infinity))
     .slice(0, 6);
-  const top = Math.max(1, ...rows.map((r) => Math.abs(r.estGainPct ?? 0)));
+  const top = Math.max(1, ...rows.map(({ gain }) => Math.abs(gain.pct ?? 0)));
+  const anyGmp = rows.some(({ gain }) => gain.kind === "gmp");
 
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-[0_1px_0_rgba(0,0,0,0.02),0_24px_48px_-24px_rgba(21,21,26,0.18)]">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-[13px] font-semibold">Grey market board</h2>
+          <h2 className="text-[13px] font-semibold">Expected listing gains</h2>
           <p className="text-[11px] text-dim" aria-live="polite">
-            {isFetching && !isPending ? "Updating…" : "Not yet listed, strongest first"}
+            {isFetching && !isPending ? "Updating…" : "Bidding closed or closing today, strongest first"}
           </p>
         </div>
-        <span className="num text-[11px] text-dim">Est. profit / lot</span>
+        <span className="num text-[11px] text-dim">Typical / lot</span>
       </div>
 
       {isPending && (
@@ -61,16 +68,16 @@ export function LiveGmp() {
 
       {data && rows.length === 0 && (
         <p className="px-4 py-10 text-center text-[13px] text-dim">
-          No issue waiting to list has a grey market quote today. The primary market runs in bursts.
+          No issue is waiting to list right now. Expected gains appear once bidding closes.
         </p>
       )}
 
       {data && rows.length > 0 && (
         <>
           <ol className="divide-y divide-border">
-            {rows.map((r) => {
-              const pct = r.estGainPct;
-              const profit = estProfitPerLot(r.lotSize, r.gmp);
+            {rows.map(({ r, gain }) => {
+              const pct = gain.pct;
+              const profit = expectedProfitPerLot(r);
               const phase = derivePhase(r);
               return (
                 <li key={r.slug}>
@@ -99,14 +106,22 @@ export function LiveGmp() {
                           />
                         )}
                       </div>
-                      <span className="num w-23 shrink-0 text-right text-[12px]" style={{ color: tone(r.gmp) }}>
-                        ₹{inr(r.gmp)}
-                        {pct !== null && <span className="text-[10px]"> ({signedPct(pct)})</span>}
-                      </span>
+                      {gain.kind === "gmp" ? (
+                        <span className="num w-23 shrink-0 text-right text-[12px]" style={{ color: tone(r.gmp) }}>
+                          ₹{inr(r.gmp)}
+                          {pct !== null && <span className="text-[10px]"> ({signedPct(pct)})</span>}
+                        </span>
+                      ) : (
+                        r.listingEstimate && (
+                          <span className="num w-23 shrink-0 text-right text-[12px]" style={{ color: tone(pct) }}>
+                            {pctRange(r.listingEstimate.low, r.listingEstimate.high)}
+                          </span>
+                        )
+                      )}
                     </div>
                   </div>
                   <span className="num w-16 shrink-0 text-right text-[13px] font-medium" style={{ color: tone(profit) }}>
-                    {profit === null ? "—" : `₹${inr(profit)}`}
+                    {profit === null ? (gain.kind === "estimate" && pct !== null ? `~${wholePct(pct)}` : "—") : `${gain.kind === "estimate" ? "~" : ""}${profit < 0 ? "−" : ""}₹${inr(Math.abs(profit))}`}
                   </span>
                   </Link>
                 </li>
@@ -115,7 +130,9 @@ export function LiveGmp() {
           </ol>
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
             <p className="text-[11px] text-dim">
-              GMP via InvestorGain · unofficial.{" "}
+              {anyGmp
+                ? "GMP via InvestorGain · unofficial."
+                : "Estimated from subscription and past listings · not GMP."}{" "}
               <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
                 Disclaimer
               </Link>

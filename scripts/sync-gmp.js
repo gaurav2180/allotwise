@@ -6,7 +6,7 @@
 // (source, slug) and records a history point whenever the premium moves.
 
 import { fetchAll } from '../src/gmp/index.js';
-import { fetchSubscription } from '../src/gmp/investorgain.js';
+import { fetchSubscription, fetchPerformance } from '../src/gmp/investorgain.js';
 import {
   upsertMarketIpo,
   updateMarketMeta,
@@ -15,6 +15,8 @@ import {
   dropSupersededMarketRows,
   listMarketIpos,
   saveSubscriptionCategories,
+  saveListingHistory,
+  listingHistoryState,
 } from '../src/db/index.js';
 import { logger } from '../src/lib/logger.js';
 
@@ -44,6 +46,42 @@ async function syncSubscriptionCategories() {
     logger.warn('subscription categories not refreshed', { message: err.message });
     return 0;
   }
+}
+
+/**
+ * Past listings for the expected listing gain (src/lib/listingEstimate.js):
+ * the performance report per board and year. Three years the first time, then
+ * the current year again at most every 12 hours -- one listing a day at most
+ * changes it. Like the categories above, a failure costs only this.
+ */
+const HISTORY_YEARS = 3;
+const HISTORY_REFRESH_HOURS = 12;
+const HISTORY_BACKFILLED = { mainboard: 150, sme: 300 };
+
+async function syncListingHistory(now = new Date()) {
+  const state = listingHistoryState();
+  const year = now.getUTCFullYear();
+  const jobs = [];
+  for (const board of ['mainboard', 'sme']) {
+    const s = state[board];
+    if (!s || s.count < HISTORY_BACKFILLED[board]) {
+      for (let y = year; y > year - HISTORY_YEARS; y--) jobs.push({ board, year: y });
+    } else if (s.ageHours >= HISTORY_REFRESH_HOURS) {
+      jobs.push({ board, year });
+      // Early January, last year's final listings may have come in since.
+      if (now.getUTCMonth() === 0 && now.getUTCDate() <= 7) jobs.push({ board, year: year - 1 });
+    }
+  }
+  let saved = 0;
+  for (const job of jobs) {
+    try {
+      saved += saveListingHistory(await fetchPerformance(job));
+    } catch (err) {
+      logger.warn('listing history not refreshed', { ...job, message: err.message });
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  return saved;
 }
 
 async function main() {
@@ -88,6 +126,7 @@ async function main() {
     // A renamed issue lands under a new slug; the old row is the same issue.
     const superseded = allOk ? dropSupersededMarketRows(records) : 0;
     const subscribed = await syncSubscriptionCategories();
+    const pastListings = await syncListingHistory();
 
     logger.info('gmp sync complete', {
       seen: records.length,
@@ -97,6 +136,7 @@ async function main() {
       staleCleared,
       superseded,
       subscribed,
+      pastListings,
       source: sources.map((s) => `${s.id}:${s.ok ? s.count : 'FAIL'}`).join(','),
     });
     if (sources.some((s) => !s.ok)) process.exitCode = 1;

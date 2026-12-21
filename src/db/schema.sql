@@ -124,3 +124,18 @@ CREATE TABLE IF NOT EXISTS ipo_links (
   score            REAL NOT NULL,
   linked_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Past listings, for the expected listing gain: how many times each issue was
+-- subscribed and what it gained on its listing price. From the source's
+-- performance report; public, non-PII. Keyed by the source's issue id.
+CREATE TABLE IF NOT EXISTS listing_history (
+  issue_id          TEXT PRIMARY KEY,
+  name              TEXT,
+  board             TEXT NOT NULL CHECK (board IN ('mainboard', 'sme')),
+  listing_date      TEXT,
+  subscription      REAL NOT NULL,
+  listing_gain_pct  REAL NOT NULL,
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_listing_history_board ON listing_history (board);

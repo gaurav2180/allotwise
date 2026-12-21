@@ -9,6 +9,25 @@ import { z } from "zod";
 export const boardSchema = z.enum(["mainboard", "sme"]);
 export const ipoStatusSchema = z.enum(["upcoming", "open", "closed", "listed", "unknown"]);
 
+/**
+ * What past issues subscribed like this one gained on listing (the backend's
+ * src/lib/listingEstimate.js). Not a premium: no source publishes GMP since
+ * SEBI's advisory of 16 Dec 2026. Present once bidding has ended, or on its
+ * last day with `final` false.
+ */
+export const listingEstimateSchema = z.object({
+  low: z.number(),
+  median: z.number(),
+  high: z.number(),
+  lossShare: z.number(),
+  sample: z.number(),
+  similarSubscription: z.tuple([z.number(), z.number()]),
+  subscription: z.number(),
+  final: z.boolean(),
+  basis: z.string(),
+});
+export type ListingEstimate = z.infer<typeof listingEstimateSchema>;
+
 /** Row from GET /calendar. `gmp` is 0 (not null) when a source reports no premium. */
 export const calendarRowSchema = z.object({
   slug: z.string(),
@@ -48,6 +67,7 @@ export const calendarRowSchema = z.object({
   // What the share actually opened at. Present only after listing, and the
   // figure that supersedes the premium once it is.
   listingPrice: z.number().nullable().default(null),
+  listingEstimate: listingEstimateSchema.nullable().default(null),
   allotment: z.object({
     available: z.boolean(),
     // Present only when available — and it is the REGISTRAR slug, which differs

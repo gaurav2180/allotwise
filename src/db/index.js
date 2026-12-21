@@ -573,3 +573,57 @@ export function latestGmpForMarket(marketSlug) {
     .get(marketSlug);
   return row ? marketRowToApi(row) : null;
 }
+
+/** Store past listings from the performance report, replacing earlier copies. */
+export function saveListingHistory(rows) {
+  const d = getDb();
+  const stmt = d.prepare(
+    `INSERT INTO listing_history (issue_id, name, board, listing_date, subscription, listing_gain_pct, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT (issue_id) DO UPDATE SET
+       name = excluded.name, board = excluded.board, listing_date = excluded.listing_date,
+       subscription = excluded.subscription, listing_gain_pct = excluded.listing_gain_pct,
+       updated_at = excluded.updated_at`
+  );
+  let n = 0;
+  d.exec('BEGIN');
+  try {
+    for (const r of rows) {
+      stmt.run(r.issueId, r.name ?? null, r.board, r.listingDate ?? null, r.subscription, r.listingGainPct);
+      n++;
+    }
+    d.exec('COMMIT');
+  } catch (err) {
+    d.exec('ROLLBACK');
+    throw err;
+  }
+  return n;
+}
+
+/** Past listings, newest first: { board, listingDate, subscription, listingGainPct }. */
+export function listListingHistory() {
+  return getDb()
+    .prepare(
+      `SELECT board, listing_date, subscription, listing_gain_pct FROM listing_history
+        ORDER BY listing_date DESC`
+    )
+    .all()
+    .map((r) => ({
+      board: r.board,
+      listingDate: r.listing_date,
+      subscription: r.subscription,
+      listingGainPct: r.listing_gain_pct,
+    }));
+}
+
+/** How many past listings are stored per board, and how old the newest copy is in hours. */
+export function listingHistoryState() {
+  const rows = getDb()
+    .prepare(
+      `SELECT board, COUNT(*) AS n,
+              (strftime('%s','now') - strftime('%s', MAX(updated_at))) / 3600.0 AS ageHours
+         FROM listing_history GROUP BY board`
+    )
+    .all();
+  return Object.fromEntries(rows.map((r) => [r.board, { count: r.n, ageHours: r.ageHours }]));
+}
