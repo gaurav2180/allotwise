@@ -162,7 +162,7 @@ export function IpoListHeader() {
         <HeaderCell label="Issue price" icon={CurrencyInrIcon} className={COL.price} />
         {/* An issue that has listed shows the price it listed at here instead
             of a premium that has been superseded, so the label covers both. */}
-        <HeaderCell label="Est. gain / Listed" icon={TrendUpIcon} className={COL.gmp} />
+        <HeaderCell label="GMP / Listed" icon={TrendUpIcon} className={COL.gmp} />
         <HeaderCell label="Subs" icon={UsersIcon} className={COL.subs} />
       </div>
       <span className="w-4 shrink-0" />

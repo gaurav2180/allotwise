@@ -59,3 +59,38 @@ export function alignLatest(points, row, now = new Date()) {
   };
   return last.date === day ? [...points.slice(0, -1), point] : [...points, point];
 }
+
+const IST_MS = 5.5 * 60 * 60 * 1000;
+
+/**
+ * Day-wise points from our own readings, for when the source's issue page has
+ * none to give. Its day-wise table went with the GMP column on 16 Dec 2026
+ * (the page now fills it in the browser from a private API), so the history is
+ * what the sync recorded each time the premium moved: the last reading of each
+ * day in India, in the shape the issue page's table had.
+ *
+ * `readings`: [{ gmp, captured_at }] in any order, captured_at in UTC as
+ * SQLite writes it ("2026-12-21 14:30:00"). Null readings (a premium cleared)
+ * are skipped.
+ */
+export function daywiseFromReadings(readings, row) {
+  const byDay = new Map();
+  const sorted = [...(readings ?? [])]
+    .filter((r) => r.gmp !== null && r.gmp !== undefined && r.captured_at)
+    .sort((a, b) => String(a.captured_at).localeCompare(String(b.captured_at)));
+  for (const r of sorted) {
+    const t = Date.parse(`${String(r.captured_at).replace(' ', 'T')}Z`);
+    if (!Number.isFinite(t)) continue;
+    byDay.set(new Date(t + IST_MS).toISOString().slice(0, 10), Number(r.gmp));
+  }
+  const issuePrice = capPrice(row?.priceBand);
+  const days = [...byDay.entries()];
+  return days.map(([date, gmp], i) => ({
+    date,
+    gmp,
+    pct: issuePrice ? Number(((gmp / issuePrice) * 100).toFixed(2)) : null,
+    indicative: issuePrice ? issuePrice + gmp : null,
+    profit: row?.lotSize ? Math.round(row.lotSize * gmp * 100) / 100 : null,
+    change: i === 0 ? null : Math.round((gmp - days[i - 1][1]) * 100) / 100,
+  }));
+}

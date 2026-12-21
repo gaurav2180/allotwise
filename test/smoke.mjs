@@ -34,6 +34,7 @@ import {
 } from '../src/gmp/investorgain.js';
 import { estimateListingGain, istToday } from '../src/lib/listingEstimate.js';
 import { mergeBySlug } from '../src/gmp/index.js';
+import { daywiseFromReadings } from '../src/gmp/alignLatest.js';
 import { nameTokens, matchScore, bestMatch } from '../src/lib/ipoMatch.js';
 
 const REF = new Date('2026-09-04T00:00:00Z');
@@ -600,6 +601,52 @@ test('listing estimate: from the nearest past issues on the same board, once bid
   assert.equal(estimateListingGain({ ...closed, listingPrice: 160 }, history, { now }), null, 'a listed issue has a real gain');
   assert.equal(estimateListingGain({ ...closed, subscription: null }, history, { now }), null);
   assert.equal(estimateListingGain(closed, history.slice(0, 10), { now }), null, 'too little history');
+});
+
+test('investorgain premium from the hidden percentage when the GMP column is gone', () => {
+  const td = (label, html) => `<td data-label="${label}"><div class="report-td "><div class="mono-num">${html}</div></div></td>`;
+  const row = (path, name, price, extra = '') =>
+    `<tr>${[
+      td('Name', `<a href="${path}" title="${name}" target="_parent">${name}</a> <span class="badge rounded-pill bg-secondary d-inline ms-2">IPO</span>${extra}`),
+      td('Price (₹)', price),
+      td('Lot', '27'),
+      td('Open', '18-Dec'),
+      td('Close', '22-Dec'),
+      td('Updated-On', '<b>21-Dec 20:02</b>'),
+    ].join('')}</tr>`;
+  // The payload as the page embeds it: JSON inside a JSON string.
+  const obj = (o) => JSON.stringify(JSON.stringify(o)).slice(1, -1);
+  const payload = `<script>self.__next_f.push([1,"${obj({ '~orderby1': 1, '~id': 2040, '~urlrewrite_folder_name': '/gmp/anjali-labtech-ipo/2040/', '~gmp_percent_calc': '48.42' })},${obj({ '~orderby1': 2, '~id': 1929, '~urlrewrite_folder_name': '/gmp/lalbaba-engineering-ipo/1929/', '~gmp_percent_calc': '27.01' })}"])</script>`;
+  const html = `${payload}<table><tbody>${row('/gmp/anjali-labtech-ipo/2040/', 'Anjali Labtech', '539')}${row(
+    '/gmp/lalbaba-engineering-ipo/1929/',
+    'Lalbaba Engineering',
+    '422',
+    "<span><b>L@530.05 (25.6%)</b></span>"
+  )}${row('/gmp/no-quote-ipo/7/', 'No Quote', '100')}</tbody></table>`;
+  const [anjali, lalbaba, none] = parseInvestorGain(html, { ref: new Date('2026-12-21T10:00:00Z') });
+  // 48.42% of ₹539 is ₹260.98: quoted to the rupee, as IPOwiz shows it.
+  assert.equal(anjali.gmp, 261);
+  assert.equal(anjali.estGainPct, 48.42);
+  assert.equal(anjali.estListingPrice, 800);
+  assert.equal(lalbaba.gmp, null, 'a listed issue has its debut price, not a premium');
+  assert.equal(none.gmp, null, 'no percentage in the payload is no premium');
+});
+
+test('day-wise GMP from our own readings: last reading of each day in India', () => {
+  const readings = [
+    { gmp: 250, captured_at: '2026-12-19 05:00:00' },
+    { gmp: 255, captured_at: '2026-12-19 17:00:00' }, // 22:30 in India, still the 19th
+    { gmp: null, captured_at: '2026-12-20 04:00:00' }, // a premium cleared: skipped
+    { gmp: 261, captured_at: '2026-12-20 19:00:00' }, // 00:30 on the 21st in India
+  ];
+  const points = daywiseFromReadings(readings, { priceBand: '₹511 to ₹539', lotSize: 27 });
+  assert.deepEqual(points.map((p) => [p.date, p.gmp, p.change]), [
+    ['2026-12-19', 255, null],
+    ['2026-12-21', 261, 6],
+  ]);
+  assert.equal(points[1].pct, 48.42);
+  assert.equal(points[1].indicative, 800);
+  assert.equal(points[1].profit, 7047);
 });
 
 test('bigshare lookup: not found, one application, several, and throttling', () => {

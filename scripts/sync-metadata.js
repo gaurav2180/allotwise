@@ -40,7 +40,9 @@ async function main() {
       if (page.priceBand && hasRange(page.priceBand) && (!ipo.priceBand || capOf(ipo.priceBand) === capOf(page.priceBand))) {
         updateMarketMeta(ipo.slug, { priceBand: page.priceBand });
       }
-      saveDaywise(ipo.slug, page.history);
+      // Issue pages stopped printing the day-wise table on 16 Dec 2026; an
+      // empty one must not erase the days saved before that.
+      if (page.history.length) saveDaywise(ipo.slug, page.history);
       ok++;
     } catch (err) {
       failed++;

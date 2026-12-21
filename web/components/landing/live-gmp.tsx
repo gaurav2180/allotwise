@@ -23,8 +23,9 @@ const tone = (n: number | null) =>
 export function LiveGmp() {
   const { data, isPending, isError, isFetching } = useIpos();
 
-  // Everything not yet listed that has an expected gain: open issues (on
-  // their subscription so far) and closed ones awaiting listing.
+  // Everything not yet listed with a premium, or failing that an estimate.
+  // Closed issues awaiting listing still trade in the grey market, and are
+  // often the ones people watch most closely.
   const rows = (data?.ipos ?? [])
     .filter((r) => !r.listing && !r.listedOn && r.status !== "listed" && expectedGain(r).kind !== null)
     .map((r) => ({ r, gain: expectedGain(r) }))
@@ -37,12 +38,12 @@ export function LiveGmp() {
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-[0_1px_0_rgba(0,0,0,0.02),0_24px_48px_-24px_rgba(21,21,26,0.18)]">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-[13px] font-semibold">Expected listing gains</h2>
+          <h2 className="text-[13px] font-semibold">{anyGmp || !data ? "Grey market board" : "Expected listing gains"}</h2>
           <p className="text-[11px] text-dim" aria-live="polite">
-            {isFetching && !isPending ? "Updating…" : "Open or closed, not yet listed, strongest first"}
+            {isFetching && !isPending ? "Updating…" : "Not yet listed, strongest first"}
           </p>
         </div>
-        <span className="num text-[11px] text-dim">Typical / lot</span>
+        <span className="num text-[11px] text-dim">{anyGmp || !data ? "Est. profit / lot" : "Typical / lot"}</span>
       </div>
 
       {isPending && (
@@ -68,7 +69,7 @@ export function LiveGmp() {
 
       {data && rows.length === 0 && (
         <p className="px-4 py-10 text-center text-[13px] text-dim">
-          No issue is waiting to list right now. Expected gains appear once bidding closes.
+          No issue waiting to list has a grey market quote today. The primary market runs in bursts.
         </p>
       )}
 

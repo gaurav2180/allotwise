@@ -66,7 +66,7 @@ function Item({ r, hidden }: { r: IpoListItem; hidden?: boolean }) {
 
 /**
  * A market-ticker strip of every issue not yet listed — upcoming, open, or
- * closed and awaiting listing — with its subscription and, once bidding opens, its expected listing gain. It drifts slowly, pauses
+ * closed and awaiting listing — with its live GMP, or failing that its subscription and expected listing gain. It drifts slowly, pauses
  * under the pointer or keyboard focus, and becomes a hand-scrolled strip for
  * anyone who has asked for reduced motion.
  */
@@ -84,7 +84,7 @@ export function Ticker() {
           <span className="aw-live-ping absolute inset-0 rounded-full" style={{ background: "var(--positive)" }} />
           <span className="relative size-2 rounded-full" style={{ background: "var(--positive)" }} />
         </span>
-        <span className="text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase">Live IPOs</span>
+        <span className="text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase">Live GMP</span>
         {!isPending && <span className="num hidden text-[11px] text-dim sm:inline">{items.length} IPOs</span>}
       </div>
 
@@ -94,7 +94,7 @@ export function Ticker() {
           maskImage: "linear-gradient(to right, transparent, black 40px, black calc(100% - 64px), transparent)",
           WebkitMaskImage: "linear-gradient(to right, transparent, black 40px, black calc(100% - 64px), transparent)",
         }}
-        aria-label="IPOs not yet listed, with subscription and expected listing gain"
+        aria-label="IPOs not yet listed, with grey market premium"
       >
         {isPending && (
           <div className="flex gap-6 px-6">

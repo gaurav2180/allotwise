@@ -128,10 +128,44 @@ function statusOf({ openDate, closeDate, listingPrice, listingDate, badges }, to
   return 'unknown';
 }
 
+/**
+ * The premium the table no longer prints, from the percentage it still sends.
+ *
+ * Since 16 Dec 2026 (after SEBI advised regulated entities not to publish
+ * grey market premiums) the table has no GMP column, but each row's data in
+ * the page payload still carries `~gmp_percent_calc`, the premium as a
+ * percentage of the issue price, which the table sorts by. The rupee premium
+ * is that share of the price, to the nearest rupee as premiums are quoted:
+ * checked on 21 Dec against IPOwiz, which showed the same premium for 8 of
+ * 10 current issues (Anjali Labtech ₹261 from 48.42% of ₹539).
+ *
+ * Keyed by the issue id that ends the row's /gmp/ path. Empty when the payload
+ * has no such field, so a further change at the source shows as no premium,
+ * never a wrong one.
+ */
+export function hiddenGmpPercents(html) {
+  const out = new Map();
+  for (const m of payloadText(html).matchAll(/\{"~orderby1"[^{}]*?\}/g)) {
+    const o = m[0];
+    const pct = o.match(/"~gmp_percent_calc"\s*:\s*"?(-?\d+(?:\.\d+)?)"?/)?.[1];
+    const id = o.match(/"~urlrewrite_folder_name"\s*:\s*"\/gmp\/[a-z0-9-]+\/(\d+)\/?"/i)?.[1]
+      ?? o.match(/"~id"\s*:\s*"?(\d+)/)?.[1];
+    if (id && pct !== undefined) out.set(id, Number(pct));
+  }
+  return out;
+}
+
+/** Premium in rupees from its percentage of the issue price, to the nearest rupee. */
+export function gmpFromPercent(pct, price) {
+  if (!Number.isFinite(pct) || !price) return null;
+  return Math.round((pct * price) / 100);
+}
+
 /** Parse the live table: every current issue and everything the list shows. */
 export function parse(html, { ref = new Date() } = {}) {
   const today = ref.toISOString().slice(0, 10);
   const records = [];
+  const hidden = hiddenGmpPercents(html);
 
   for (const row of html.match(/<tr[\s\S]*?<\/tr>/gi) ?? []) {
     // A row is an issue when its name links to an issue page. Not keyed on the
@@ -160,7 +194,17 @@ export function parse(html, { ref = new Date() } = {}) {
     const listingDate = dayMonth(stripTags(c.Listing), ref);
 
     const price = positive(stripTags(c['Price (₹)'] ?? c.Price));
-    const { gmp, pct } = parseGmp(c.GMP);
+    let { gmp, pct } = parseGmp(c.GMP);
+    if (c.GMP === undefined) {
+      // No GMP column: the percentage from the payload, while the issue is
+      // still quoted (a listed issue's last premium is history, not news).
+      const id = link?.[1]?.match(/\/(\d+)\/?$/)?.[1];
+      const hiddenPct = id ? hidden.get(id) : undefined;
+      if (hiddenPct !== undefined && price && listingPrice === null) {
+        gmp = gmpFromPercent(hiddenPct, price);
+        pct = hiddenPct;
+      }
+    }
     const issueSize = stripTags(c['IPO Size']);
 
     records.push({

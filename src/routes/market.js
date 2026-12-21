@@ -6,10 +6,11 @@ import {
   getDaywise,
   saveDaywise,
   listListingHistory,
+  getGmpHistory,
 } from '../db/index.js';
 import { estimateListingGain } from '../lib/listingEstimate.js';
 import { availableSources, mergeBySlug, source } from '../gmp/index.js';
-import { alignLatest } from '../gmp/alignLatest.js';
+import { alignLatest, daywiseFromReadings } from '../gmp/alignLatest.js';
 import { registrarModuleFor } from '../lib/coverage.js';
 import { logger } from '../lib/logger.js';
 import { parseSlug } from '../lib/validate.js';
@@ -99,8 +100,12 @@ async function refreshDaywise(row) {
   refreshing.add(row.slug);
   try {
     const { history } = await source.fetchIssue(row.sourcePath);
-    saveDaywise(row.slug, history);
-    return history;
+    // An empty table is the page no longer printing one, not a premium with
+    // no history: keep what was saved, re-saved so its age restarts and the
+    // page is not fetched again on every view.
+    const kept = history.length ? history : (getDaywise(row.slug)?.points ?? []);
+    saveDaywise(row.slug, kept);
+    return kept;
   } catch (err) {
     logger.warn('daywise fetch failed', { slug: row.slug, message: err.message });
     return null;
@@ -126,6 +131,25 @@ async function daywise(row) {
   return (await refreshDaywise(row)) ?? [];
 }
 
+/**
+ * The source's day-wise table as far as it was saved, then the days after it
+ * built from our own readings (see daywiseFromReadings): the table stopped at
+ * 16 Dec 2026 for issues quoted across that date.
+ */
+async function daywiseOrReadings(row) {
+  const points = await daywise(row);
+  const last = points.at(-1)?.date ?? '';
+  const later = daywiseFromReadings(getGmpHistory(row.slug, { source: row.source, limit: 500 }), row).filter(
+    (p) => p.date > last
+  );
+  if (!later.length) return points;
+  const joined = [...points, ...later];
+  // The first day from our readings moves on from the table's last day.
+  const at = points.length;
+  if (at > 0) joined[at] = { ...joined[at], change: Math.round((joined[at].gmp - joined[at - 1].gmp) * 100) / 100 };
+  return joined;
+}
+
 // GMP list, or a single IPO's GMP with its day-wise history when ?ipo=<slug>.
 marketRouter.get('/gmp', async (req, res, next) => {
   try {
@@ -149,7 +173,7 @@ marketRouter.get('/gmp', async (req, res, next) => {
         })),
         // Today's point follows the live premium, so the history ends on the
         // same figure the list and the headline show.
-        daywise: alignLatest(await daywise(row), row),
+        daywise: alignLatest(await daywiseOrReadings(row), row),
         source: row.source,
         attribution,
       });

@@ -14,9 +14,9 @@ import { LegalLinks } from "@/components/legal-shell";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Allotwise — IPO allotment and expected listing gains",
+  title: "Allotwise — IPO allotment and grey market premium",
   description:
-    "Check IPO allotment for every PAN you apply with, across KFintech, MUFG Intime and Bigshare. Subscription and expected listing gains for current issues.",
+    "Check IPO allotment for every PAN you apply with, across KFintech, MUFG Intime and Bigshare. Live GMP and subscription for open issues.",
 };
 
 function PrimaryButton({ children }: { children: React.ReactNode }) {
@@ -45,8 +45,8 @@ function TextLink({ href, children }: { href: string; children: React.ReactNode 
 
 const STEPS = [
   { n: "01", title: "Save your PANs once", body: "Label them — You, Papa, Didi. They stay in this browser." },
-  { n: "02", title: "Open the IPO", body: "Subscription, expected listing gain and the full timeline are already on the row." },
-  { n: "03", title: "Tap Check", body: "Every PAN runs against the registrar and lines up, the expected gain beside it." },
+  { n: "02", title: "Open the IPO", body: "GMP, subscription and the full timeline are already on the row." },
+  { n: "03", title: "Tap Check", body: "Every PAN runs against the registrar and lines up, GMP beside it." },
 ];
 
 export default function LandingPage() {
@@ -73,7 +73,7 @@ export default function LandingPage() {
           <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
             <Reveal>
               <p className="text-[13px] text-dim">
-                IPO allotment and expected listing gains, for every PAN you apply with
+                IPO allotment and grey market premium, for every PAN you apply with
               </p>
               <h1 className="mt-4 text-[36px] leading-[1.02] font-semibold tracking-[-0.04em] sm:text-[48px] lg:text-[56px]">
                 Allotment day, without the{" "}
