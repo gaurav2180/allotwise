@@ -520,6 +520,39 @@ test('investorgain gives no percentage when no price is announced', () => {
   assert.equal(row.estListingPrice, null);
 });
 
+test('investorgain table without a GMP column still lists every issue', () => {
+  // The table's shape since 16 Dec 2026, when the source stopped publishing
+  // premiums after SEBI's advisory: no GMP cell, the debut price still in the
+  // name cell. Keying rows on the GMP cell parsed this to nothing.
+  const td = (label, html) => `<td data-label="${label}"><div class="report-td "><div class="mono-num">${html}</div></div></td>`;
+  const html = `<table><thead><tr><th>Name</th></tr></thead><tbody><tr>${[
+    td('Name', '<a href="/gmp/atomberg-technologies-ipo/2381/" title="Atomberg Technologies" target="_parent">Atomberg Technologies</a> <span class="badge rounded-pill bg-secondary d-inline ms-2">IPO</span><span class=\'text-success d-inline ms-2\'><small><b>L@166.00 (30.71%)</b></small></span>'),
+    td('&amp;#128293;Rating', ''),
+    td('Sub', '132.64x'),
+    td('Price (₹)', '127'),
+    td('IPO Size', '&#8377;1329.36 Cr'),
+    td('Lot', '118'),
+    td('Open', '11-Dec'),
+    td('Close', '15-Dec'),
+    td('BoA Dt', '16-Dec'),
+    td('Listing', '18-Dec'),
+    td('Updated-On', '<small><b>18-Dec 9:37</b></small>'),
+    td('Anchor', '✅'),
+  ].join('')}</tr></tbody></table>`;
+  const rows = parseInvestorGain(html, { ref: new Date('2026-12-21T10:00:00Z') });
+  assert.equal(rows.length, 1);
+  const [row] = rows;
+  assert.equal(row.slug, 'atomberg-technologies');
+  assert.equal(row.gmp, null, 'no column is no premium, not zero');
+  assert.equal(row.estGainPct, null);
+  assert.equal(row.estListingPrice, null);
+  assert.equal(row.listingPrice, 166);
+  assert.equal(row.status, 'listed');
+  assert.equal(row.lotSize, 118);
+  assert.equal(row.subscription, 132.64);
+  assert.equal(row.listingDate, '2026-12-18');
+});
+
 test('bigshare lookup: not found, one application, several, and throttling', () => {
   // Shapes recorded from Bigshare's FetchIpodetails reply.
   const notFound = { d: { Status: 'NOTFOUND', Message: 'No data found', DPID: 'No data found', Records: [], MatchCount: 0 } };

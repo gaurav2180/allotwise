@@ -106,6 +106,8 @@ function cells(row) {
  * is 0, not missing. Only a cell with no figure at all is null.
  */
 function parseGmp(cellHtml) {
+  // No GMP column at all (the table since 16 Dec 2026): no premium.
+  if (cellHtml === undefined) return { gmp: null, pct: null };
   const head = stripTags(String(cellHtml ?? '').split(/<br\s*\/?>/i)[0]);
   const m = head.match(/₹\s*(-?\d+(?:\.\d+)?)/);
   if (!m) return /₹\s*-{2,}/.test(head) ? { gmp: 0, pct: 0 } : { gmp: null, pct: null };
@@ -132,7 +134,11 @@ export function parse(html, { ref = new Date() } = {}) {
   const records = [];
 
   for (const row of html.match(/<tr[\s\S]*?<\/tr>/gi) ?? []) {
-    if (!/data-label="GMP"/i.test(row)) continue;
+    // A row is an issue when its name links to an issue page. Not keyed on the
+    // GMP cell: the source dropped that column on 16 Dec 2026, after SEBI
+    // advised regulated entities not to publish grey market premiums, and
+    // keying on it parsed the table to nothing and stopped the whole sync.
+    if (!/data-label="Name"[\s\S]*?href="\/gmp\//i.test(row)) continue;
     const c = cells(row);
     const nameCell = revealCfEmails(c.Name ?? '');
 
