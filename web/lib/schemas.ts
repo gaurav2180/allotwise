@@ -12,8 +12,8 @@ export const ipoStatusSchema = z.enum(["upcoming", "open", "closed", "listed", "
 /**
  * What past issues subscribed like this one gained on listing (the backend's
  * src/lib/listingEstimate.js). Not a premium: no source publishes GMP since
- * SEBI's advisory of 16 Dec 2026. Present once bidding has ended, or on its
- * last day with `final` false.
+ * SEBI's advisory of 16 Dec 2026. Present once bidding opens; `final` false
+ * while it is open, when it rests on the subscription so far.
  */
 export const listingEstimateSchema = z.object({
   low: z.number(),
@@ -24,6 +24,8 @@ export const listingEstimateSchema = z.object({
   similarSubscription: z.tuple([z.number(), z.number()]),
   subscription: z.number(),
   final: z.boolean(),
+  // While open: whether today is the last day of bidding.
+  closesToday: z.boolean().default(false),
   basis: z.string(),
 });
 export type ListingEstimate = z.infer<typeof listingEstimateSchema>;

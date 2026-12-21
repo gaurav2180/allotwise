@@ -66,7 +66,7 @@ function Item({ r, hidden }: { r: IpoListItem; hidden?: boolean }) {
 
 /**
  * A market-ticker strip of every issue not yet listed — upcoming, open, or
- * closed and awaiting listing — with its subscription and, once bidding closes, its expected listing gain. It drifts slowly, pauses
+ * closed and awaiting listing — with its subscription and, once bidding opens, its expected listing gain. It drifts slowly, pauses
  * under the pointer or keyboard focus, and becomes a hand-scrolled strip for
  * anyone who has asked for reduced motion.
  */

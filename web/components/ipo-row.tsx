@@ -322,7 +322,7 @@ export function IpoRow({
                   // more): the typical gain, with the middle half beneath.
                   <span
                     style={{ color: gainColor }}
-                    title={`What past IPOs subscribed like this one gained on listing${ipo.listingEstimate.final ? "" : " (subscription so far)"}`}
+                    title={`What past IPOs subscribed like this one gained on listing${ipo.listingEstimate.final ? "" : ". Subscription so far: it usually rises a lot before bidding closes"}`}
                   >
                     ~{wholePct(ipo.listingEstimate.median)}
                     <span className="block text-[11px] text-dim">

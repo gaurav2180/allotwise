@@ -47,7 +47,8 @@ since SEBI's advisory of 16 Dec 2026, so `gmp` is `null` for current issues.
 40 past listings on the same board with the nearest subscription gained on
 listing (`low`/`median`/`high` are the 25th, 50th and 75th percentiles,
 `lossShare` the share that listed below issue price). It appears once bidding
-has closed, or on the last day with `final: false`. The past listings come from
+opens; while bidding is open it rests on the subscription so far (`final:
+false`, `closesToday` on the last day) and tends to understate. The past listings come from
 InvestorGain's performance report, refreshed by `npm run sync:gmp` (three years
 the first time, then every 12 hours). Logic in `src/lib/listingEstimate.js`.
 

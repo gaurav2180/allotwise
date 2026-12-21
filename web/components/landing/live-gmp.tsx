@@ -23,8 +23,8 @@ const tone = (n: number | null) =>
 export function LiveGmp() {
   const { data, isPending, isError, isFetching } = useIpos();
 
-  // Everything not yet listed that has an expected gain: closed issues
-  // awaiting listing, and open ones on their last day of bidding.
+  // Everything not yet listed that has an expected gain: open issues (on
+  // their subscription so far) and closed ones awaiting listing.
   const rows = (data?.ipos ?? [])
     .filter((r) => !r.listing && !r.listedOn && r.status !== "listed" && expectedGain(r).kind !== null)
     .map((r) => ({ r, gain: expectedGain(r) }))
@@ -39,7 +39,7 @@ export function LiveGmp() {
         <div>
           <h2 className="text-[13px] font-semibold">Expected listing gains</h2>
           <p className="text-[11px] text-dim" aria-live="polite">
-            {isFetching && !isPending ? "Updating…" : "Bidding closed or closing today, strongest first"}
+            {isFetching && !isPending ? "Updating…" : "Open or closed, not yet listed, strongest first"}
           </p>
         </div>
         <span className="num text-[11px] text-dim">Typical / lot</span>

@@ -12,9 +12,10 @@
 // far from 4x as 100x is from 200x), and the middle half of their gains. It is
 // an estimate, labelled as one, and never a premium.
 //
-// Only once bidding is over, or on its last day. Most institutional bids come
-// on the last day, so an earlier figure understates the final one many times
-// over and would show a likely loss for an issue about to close at 200x.
+// While bidding is open the estimate uses the subscription so far, and says so
+// (`final` false, `closesToday`). Most institutional bids come on the last day,
+// so an early figure can understate the final one many times over: an issue at
+// 2x on day one can close at 200x. The screens say this in words beside it.
 
 export const NEIGHBOURS = 40;
 export const MIN_HISTORY = 20;
@@ -37,8 +38,8 @@ const round1 = (n) => Math.round(n * 10) / 10;
 
 /**
  * The expected listing gain for one issue, or null when there is nothing
- * honest to say: not yet on its last day of bidding, already listed, no
- * subscription figure, or too little history for its board.
+ * honest to say: bidding not yet open, already listed, no subscription
+ * figure, or too little history for its board.
  *
  * `ipo`: { board, status, closeDate, subscription, listingPrice }.
  * `history`: past listings, { board, subscription, listingGainPct }.
@@ -49,9 +50,9 @@ export function estimateListingGain(ipo, history, { now = new Date() } = {}) {
   if (!Number.isFinite(subscription) || subscription <= 0) return null;
 
   const today = istToday(now);
-  const lastDay = ipo.status === 'open' && ipo.closeDate === today;
-  const closed = ipo.status === 'closed' || (ipo.status === 'open' && ipo.closeDate != null && ipo.closeDate < today);
-  if (!lastDay && !closed) return null;
+  if (ipo.status !== 'open' && ipo.status !== 'closed') return null;
+  const closed = ipo.status === 'closed' || (ipo.closeDate != null && ipo.closeDate < today);
+  const closesToday = !closed && ipo.closeDate === today;
 
   const pool = (history ?? []).filter(
     (h) => h.board === ipo.board && Number.isFinite(h.subscription) && h.subscription > 0 && Number.isFinite(h.listingGainPct)
@@ -78,8 +79,10 @@ export function estimateListingGain(ipo, history, { now = new Date() } = {}) {
     // stated in words ("40 SME issues subscribed 120x to 260x").
     similarSubscription: [round1(Math.min(...subs)), round1(Math.max(...subs))],
     subscription,
-    // False on the last day of bidding: the figure can still rise a lot.
-    final: !lastDay,
+    // False while bidding is open: the subscription, and with it the
+    // estimate, can still rise a lot, most of all on the last day.
+    final: closed,
+    closesToday,
     basis: 'subscription',
   };
 }

@@ -106,7 +106,9 @@ function EstimateNote({ ipo, estimate }: { ipo: IpoListItem; estimate: ListingEs
           : ", and none listed below its issue price."}{" "}
         {estimate.final
           ? `Based on the final subscription of ${times(estimate.subscription)}.`
-          : `Based on ${times(estimate.subscription)} so far: bidding closes today, and most institutional bids come on the last day.`}{" "}
+          : estimate.closesToday
+            ? `Based on ${times(estimate.subscription)} so far: bidding closes today, and most institutional bids come on the last day.`
+            : `Based on ${times(estimate.subscription)} so far. Subscription usually rises a lot before bidding closes${ipo.closeDate ? ` on ${formatLongDate(ipo.closeDate)}` : ""}, most of all on the last day, so an early estimate tends to understate.`}{" "}
         Not GMP, which no source publishes now.
       </p>
     </div>
@@ -189,7 +191,7 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
             ? "Typical gain is lot size × issue price × the typical listing gain above. An estimate, not a promise."
             : ipo.gmp !== null
               ? "Est. profit is lot size × GMP. GMP is unofficial and moves daily."
-              : "The expected listing gain appears once bidding closes, from how many times the issue was subscribed."}{" "}
+              : "The expected listing gain appears once bidding opens, from how many times the issue is subscribed."}{" "}
         <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
           Disclaimer
         </Link>

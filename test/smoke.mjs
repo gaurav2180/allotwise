@@ -572,7 +572,7 @@ test('performance report: every listing in the payload, SME badge left out of th
   ]);
 });
 
-test('listing estimate: from the nearest past issues on the same board, only once bidding ends', () => {
+test('listing estimate: from the nearest past issues on the same board, once bidding opens', () => {
   const now = new Date('2026-12-21T06:00:00Z'); // 11:30 in India
   assert.equal(istToday(new Date('2026-12-21T20:00:00Z')), '2026-12-22', 'India is past midnight');
   // Mainboard: gain rises with subscription. SME rows must never be used.
@@ -590,8 +590,12 @@ test('listing estimate: from the nearest past issues on the same board, only onc
 
   const lastDay = estimateListingGain({ ...closed, status: 'open', closeDate: '2026-12-21' }, history, { now });
   assert.equal(lastDay.final, false, 'last day of bidding is a figure so far');
+  assert.equal(lastDay.closesToday, true);
 
-  assert.equal(estimateListingGain({ ...closed, status: 'open', closeDate: '2026-12-22' }, history, { now }), null, 'not before the last day');
+  const early = estimateListingGain({ ...closed, status: 'open', closeDate: '2026-12-23' }, history, { now });
+  assert.equal(early.final, false, 'an early day of bidding is a figure so far');
+  assert.equal(early.closesToday, false);
+  assert.equal(e.closesToday, false);
   assert.equal(estimateListingGain({ ...closed, status: 'upcoming' }, history, { now }), null);
   assert.equal(estimateListingGain({ ...closed, listingPrice: 160 }, history, { now }), null, 'a listed issue has a real gain');
   assert.equal(estimateListingGain({ ...closed, subscription: null }, history, { now }), null);
