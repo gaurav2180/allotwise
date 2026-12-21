@@ -75,8 +75,8 @@ export function GmpExplainer({
   return (
     <div className="mt-3 rounded-card border border-border p-4 sm:p-5">
       <p className="text-[14px] leading-relaxed text-dim">
-        <span className="font-medium text-text">Grey market premium</span> is the extra amount traders
-        will pay for an IPO share, off the exchange, before it lists. It is a sentiment gauge, not a
+        <span className="font-medium text-text">Buzz</span> is the extra amount traders will pay for an IPO
+        share, off the exchange, before it lists (the grey market premium). It is a sentiment gauge, not a
         quote.
       </p>
 
@@ -108,10 +108,10 @@ export function GmpExplainer({
       <div className="mt-5 space-y-3">
         <div>
           <div className="mb-1.5 text-[12px] font-medium">Expected listing price</div>
-          <Sum label="Issue price plus GMP equals expected listing price">
+          <Sum label="Issue price plus Buzz equals expected listing price">
             <Tile label="Issue price" value={issuePrice !== null ? rupees(issuePrice) : "price"} />
             <Op>+</Op>
-            <Tile label="GMP" value={gmp !== null ? rupees(gmp) : "premium"} color={gmp !== null ? tone(gmp) : undefined} />
+            <Tile label="Buzz" value={gmp !== null ? rupees(gmp) : "premium"} color={gmp !== null ? tone(gmp) : undefined} />
             <Op>=</Op>
             <Tile label="Expected" value={expected !== null ? rupees(expected) : "listing"} color={expected !== null ? tone(gmp) : undefined} />
           </Sum>
@@ -119,8 +119,8 @@ export function GmpExplainer({
 
         <div>
           <div className="mb-1.5 text-[12px] font-medium">Estimated profit on one lot</div>
-          <Sum label="GMP times lot size equals estimated profit per lot">
-            <Tile label="GMP" value={gmp !== null ? rupees(gmp) : "premium"} color={gmp !== null ? tone(gmp) : undefined} />
+          <Sum label="Buzz times lot size equals estimated profit per lot">
+            <Tile label="Buzz" value={gmp !== null ? rupees(gmp) : "premium"} color={gmp !== null ? tone(gmp) : undefined} />
             <Op>×</Op>
             <Tile label="Lot size" value={lotSize ? `${inr(lotSize)}` : "shares"} />
             <Op>=</Op>

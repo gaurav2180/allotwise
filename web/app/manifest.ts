@@ -15,10 +15,10 @@ const SITE_URL = (process.env.SITE_URL ?? "https://web-production-31536.up.railw
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/app",
-    name: "Allotwise — IPO allotment and grey market premium",
+    name: "Allotwise — IPO allotment and Buzz",
     short_name: "Allotwise",
     description:
-      "Check IPO allotment across KFintech, MUFG Intime, Bigshare and Maashitla, and track grey market premium for current issues.",
+      "Check IPO allotment across KFintech, MUFG Intime, Bigshare and Maashitla, and track the Buzz on current issues.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

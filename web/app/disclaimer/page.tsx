@@ -4,7 +4,7 @@ import { LegalShell, LegalSection } from "@/components/legal-shell";
 
 export const metadata: Metadata = {
   title: "Disclaimer — Allotwise",
-  description: "What the numbers on Allotwise are, and are not — GMP, estimates, and allotment results.",
+  description: "What the numbers on Allotwise are, and are not — Buzz, estimates, and allotment results.",
 };
 
 export default function DisclaimerPage() {
@@ -27,9 +27,11 @@ export default function DisclaimerPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="3. Grey market premium is unofficial">
+      <LegalSection title="3. Buzz is unofficial">
         <p>
-          GMP shown here is scraped from public trackers and reflects informal grey-market sentiment — it is
+          Buzz is Allotwise&rsquo;s name for the grey market premium: the unofficial premium at which IPO
+          shares change hands informally before listing. It is read from a public tracker and reflects that
+          sentiment — it is
           not a regulated price, not a quoted price, and not traded on any exchange. It moves daily, can be
           wrong or stale, and is not a forecast of where an issue will list.
         </p>
@@ -37,8 +39,8 @@ export default function DisclaimerPage() {
 
       <LegalSection title="4. Estimated figures are illustrative">
         <p>
-          &ldquo;Est. profit / lot&rdquo; and &ldquo;Est. gain&rdquo; are computed directly from GMP (GMP ×
-          lot size, and GMP as a percentage of issue price). Because the input is unofficial, the output is an
+          &ldquo;Est. profit / lot&rdquo; and &ldquo;Est. gain&rdquo; are computed directly from Buzz (Buzz ×
+          lot size, and Buzz as a percentage of issue price). Because the input is unofficial, the output is an
           illustration, not a guarantee — actual listing performance can differ substantially, including a
           loss.
         </p>
@@ -56,7 +58,7 @@ export default function DisclaimerPage() {
 
       <LegalSection title="6. Other third-party data">
         <p>
-          The IPO list, dates, subscription figures and GMP come from one public IPO-tracking site,
+          The IPO list, dates, subscription figures and Buzz come from one public IPO-tracking site,
           InvestorGain (investorgain.com). It can lag the registrar or exchanges, or be temporarily
           unreachable — see{" "}
           <Link href="/terms" className="underline underline-offset-2 hover:no-underline">

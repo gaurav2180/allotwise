@@ -48,7 +48,7 @@ export function ExampleCheck() {
         })}
       </ul>
       <div className="mt-3 flex items-baseline justify-between border-t border-border pt-3 text-[12px]">
-        <span className="text-dim">At a ₹25 GMP, your lot is worth</span>
+        <span className="text-dim">At ₹25 Buzz, your lot is worth</span>
         <span className="num text-[15px] font-semibold" style={{ color: "var(--positive)" }}>
           +₹50,000
         </span>

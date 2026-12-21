@@ -38,7 +38,7 @@ export function LiveGmp() {
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-[0_1px_0_rgba(0,0,0,0.02),0_24px_48px_-24px_rgba(21,21,26,0.18)]">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-[13px] font-semibold">{anyGmp || !data ? "Grey market board" : "Expected listing gains"}</h2>
+          <h2 className="text-[13px] font-semibold">{anyGmp || !data ? "Buzz board" : "Expected listing gains"}</h2>
           <p className="text-[11px] text-dim" aria-live="polite">
             {isFetching && !isPending ? "Updating…" : "Not yet listed, strongest first"}
           </p>
@@ -69,7 +69,7 @@ export function LiveGmp() {
 
       {data && rows.length === 0 && (
         <p className="px-4 py-10 text-center text-[13px] text-dim">
-          No issue waiting to list has a grey market quote today. The primary market runs in bursts.
+          No issue waiting to list has any Buzz today. The primary market runs in bursts.
         </p>
       )}
 
@@ -132,8 +132,8 @@ export function LiveGmp() {
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
             <p className="text-[11px] text-dim">
               {anyGmp
-                ? "GMP via InvestorGain · unofficial."
-                : "Estimated from subscription and past listings · not GMP."}{" "}
+                ? "Buzz via InvestorGain · unofficial."
+                : "Estimated from subscription and past listings · not Buzz."}{" "}
               <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
                 Disclaimer
               </Link>

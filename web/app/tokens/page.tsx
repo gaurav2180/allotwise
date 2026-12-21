@@ -93,7 +93,7 @@ export default function TokensPage() {
             <thead>
               <tr className="text-left text-[12px] text-dim">
                 <th className="pb-2 font-medium">IPO</th>
-                <th className="pb-2 text-right font-medium">GMP</th>
+                <th className="pb-2 text-right font-medium">Buzz</th>
                 <th className="pb-2 text-right font-medium">Est. gain</th>
               </tr>
             </thead>

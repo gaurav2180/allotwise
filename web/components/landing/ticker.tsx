@@ -84,7 +84,7 @@ export function Ticker() {
           <span className="aw-live-ping absolute inset-0 rounded-full" style={{ background: "var(--positive)" }} />
           <span className="relative size-2 rounded-full" style={{ background: "var(--positive)" }} />
         </span>
-        <span className="text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase">Live GMP</span>
+        <span className="text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase">Live Buzz</span>
         {!isPending && <span className="num hidden text-[11px] text-dim sm:inline">{items.length} IPOs</span>}
       </div>
 
@@ -94,7 +94,7 @@ export function Ticker() {
           maskImage: "linear-gradient(to right, transparent, black 40px, black calc(100% - 64px), transparent)",
           WebkitMaskImage: "linear-gradient(to right, transparent, black 40px, black calc(100% - 64px), transparent)",
         }}
-        aria-label="IPOs not yet listed, with grey market premium"
+        aria-label="IPOs not yet listed, with their Buzz"
       >
         {isPending && (
           <div className="flex gap-6 px-6">

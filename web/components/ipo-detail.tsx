@@ -109,7 +109,7 @@ function EstimateNote({ ipo, estimate }: { ipo: IpoListItem; estimate: ListingEs
           : estimate.closesToday
             ? `Based on ${times(estimate.subscription)} so far: bidding closes today, and most institutional bids come on the last day.`
             : `Based on ${times(estimate.subscription)} so far. Subscription usually rises a lot before bidding closes${ipo.closeDate ? ` on ${formatLongDate(ipo.closeDate)}` : ""}, most of all on the last day, so an early estimate tends to understate.`}{" "}
-        Not GMP, which no source publishes now.
+        Not Buzz: an estimate from subscription alone.
       </p>
     </div>
   );
@@ -146,7 +146,7 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
         }}
         className="group -mx-2 flex items-center gap-3 rounded-control px-2 py-2 transition-colors duration-150 hover:bg-row-hover"
       >
-        <span className="shrink-0 text-[12px] text-dim">GMP history</span>
+        <span className="shrink-0 text-[12px] text-dim">Buzz history</span>
         <span className="num min-w-0 flex-1 truncate text-[13px] font-medium">
           {values.length >= 2 ? (
             <>
@@ -156,7 +156,7 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
           ) : history.isPending ? (
             <span className="aw-skeleton inline-block h-3 w-20 rounded-pill align-middle" />
           ) : (
-            <span className="font-normal text-dim">Day-wise GMP</span>
+            <span className="font-normal text-dim">Day-wise Buzz</span>
           )}
         </span>
         {values.length >= 2 && <GmpSparkline values={values} width={56} height={18} />}
@@ -190,7 +190,7 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
           : estimate
             ? "Typical gain is lot size × issue price × the typical listing gain above. An estimate, not a promise."
             : ipo.gmp !== null
-              ? "Est. profit is lot size × GMP. GMP is unofficial and moves daily."
+              ? "Est. profit is lot size × Buzz. Buzz is unofficial and moves daily."
               : "The expected listing gain appears once bidding opens, from how many times the issue is subscribed."}{" "}
         <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
           Disclaimer

@@ -4,7 +4,7 @@ import { LegalShell, LegalSection } from "@/components/legal-shell";
 
 export const metadata: Metadata = {
   title: "Terms — Allotwise",
-  description: "The terms that govern using Allotwise to check IPO allotment and view grey market premium.",
+  description: "The terms that govern using Allotwise to check IPO allotment and view Buzz.",
 };
 
 export default function TermsPage() {
@@ -12,7 +12,7 @@ export default function TermsPage() {
     <LegalShell title="Terms of use" updated="21 October 2026">
       <LegalSection title="1. Agreement">
         <p>
-          These terms govern use of Allotwise — the allotment-status, grey market premium, subscription and
+          These terms govern use of Allotwise — the allotment-status, Buzz (unofficial pre-listing premium), subscription and
           IPO-calendar tool at this site. Using it means agreeing to these terms. If you don&rsquo;t agree,
           don&rsquo;t use the site.
         </p>
@@ -29,7 +29,7 @@ export default function TermsPage() {
         <p>
           Allotwise looks up IPO allotment status against the registrar for the IPO you pick — KFintech, Link
           Intime / MUFG Intime, Bigshare, or Maashitla, whichever one the issue uses. Alongside that, it shows
-          grey market premium, live subscription figures, and an IPO calendar, gathered from the public
+          Buzz (the unofficial pre-listing premium), live subscription figures, and an IPO calendar, gathered from the public
           sources named in the{" "}
           <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
             Disclaimer
@@ -80,7 +80,7 @@ export default function TermsPage() {
 
       <LegalSection title="6. Third-party data and services">
         <p>
-          Allotment results, GMP, subscription figures, and calendar dates come from registrars, exchanges,
+          Allotment results, Buzz, subscription figures, and calendar dates come from registrars, exchanges,
           and public trackers Allotwise does not operate or control. Their availability, accuracy, and
           timeliness are outside Allotwise&rsquo;s control — see{" "}
           <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">

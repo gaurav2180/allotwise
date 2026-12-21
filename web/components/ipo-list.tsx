@@ -486,7 +486,7 @@ export function IpoList() {
               names its source where that actually matters, and the rest was
               implementation detail dressed up as a disclosure. */}
           <p className="mt-6 text-[12px] text-dim">
-            GMP and its percentage are shown exactly as InvestorGain quotes them. GMP is unofficial
+            Buzz and its percentage are shown as InvestorGain quotes them. Buzz is unofficial
             and is not a quoted price.{" "}
             <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
               Disclaimer

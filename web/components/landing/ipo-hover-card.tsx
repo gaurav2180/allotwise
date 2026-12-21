@@ -110,7 +110,7 @@ export function IpoHoverCard({ target }: { target: HoverTarget }) {
         <Stat label="Price band" value={band ?? "—"} />
         <Stat label="Lot size" value={ipo.lotSize ? inr(ipo.lotSize) : "—"} />
         <Stat
-          label="GMP"
+          label="Buzz"
           value={ipo.gmp === null ? "—" : `₹${inr(ipo.gmp)}${ipo.estGainPct !== null ? ` (${signedPct(ipo.estGainPct)})` : ""}`}
           color={tone(ipo.gmp)}
         />
@@ -122,7 +122,7 @@ export function IpoHoverCard({ target }: { target: HoverTarget }) {
       {values.length >= 2 && (
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
           <div>
-            <div className="text-[10px] tracking-wide text-dim uppercase">GMP trend</div>
+            <div className="text-[10px] tracking-wide text-dim uppercase">Buzz trend</div>
             <div className="num mt-0.5 text-[12px]">
               ₹{inr(values[0])} <span className="text-dim">→</span> ₹{inr(values[values.length - 1])}
               <span className="ml-1.5 text-[11px] text-dim">{values.length}d</span>

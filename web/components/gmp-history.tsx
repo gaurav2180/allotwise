@@ -122,7 +122,7 @@ export function GmpPage() {
         >
           <CaretLeftIcon size={20} weight="bold" />
         </Link>
-        <h1 className="truncate text-[16px] font-semibold">{name ? `${name} IPO GMP` : "IPO GMP"}</h1>
+        <h1 className="truncate text-[16px] font-semibold">{name ? `${name} IPO Buzz` : "IPO Buzz"}</h1>
       </div>
 
       {loading && (
@@ -149,7 +149,7 @@ export function GmpPage() {
           <SectionTitle>Current Market Overview</SectionTitle>
           <div className="mt-1">
             <OverviewRow
-              label={listing ? "Last GMP" : "Current GMP"}
+              label={listing ? "Last Buzz" : "Current Buzz"}
               value={gmp === null ? "—" : gmpPct === null ? `₹${inr(gmp)}` : `₹${inr(gmp)} (${gmpPct > 0 ? "+" : ""}${pct(gmpPct)})`}
               color={signColor(gmp)}
             />
@@ -183,7 +183,7 @@ export function GmpPage() {
           {points.length >= 2 && (
             <>
               <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-[16px] font-semibold">GMP Trend</h2>
+                <h2 className="text-[16px] font-semibold">Buzz Trend</h2>
                 <span className="num text-[12px] text-dim">
                   ₹{inr(points[0].gmp)} on {formatLongDate(points[0].date)} → ₹{inr(points[points.length - 1].gmp)} now
                 </span>
@@ -194,13 +194,13 @@ export function GmpPage() {
             </>
           )}
 
-          <SectionTitle>GMP History</SectionTitle>
+          <SectionTitle>Buzz History</SectionTitle>
           {history.isPending && <div className="aw-skeleton mt-3 h-40 rounded-card" />}
           {history.isError && (
-            <p className="mt-2 text-[13px] text-dim">The GMP history is unavailable right now.</p>
+            <p className="mt-2 text-[13px] text-dim">The Buzz history is unavailable right now.</p>
           )}
           {history.data && points.length === 0 && (
-            <p className="mt-2 text-[13px] text-dim">No GMP has been quoted for this IPO yet.</p>
+            <p className="mt-2 text-[13px] text-dim">No Buzz has been quoted for this IPO yet.</p>
           )}
           {points.length > 0 && (
             <div className="mt-3 overflow-hidden rounded-card border border-border">
@@ -208,8 +208,8 @@ export function GmpPage() {
                 <thead className="bg-surface text-[13px] text-dim">
                   <tr>
                     <th className="px-3 py-3 text-left font-normal">Date</th>
-                    <th className="px-3 py-3 text-right font-normal">GMP (₹)</th>
-                    <th className="px-3 py-3 text-right font-normal">GMP %</th>
+                    <th className="px-3 py-3 text-right font-normal">Buzz (₹)</th>
+                    <th className="px-3 py-3 text-right font-normal">Buzz %</th>
                     <th className="px-3 py-3 text-right font-normal">Change</th>
                   </tr>
                 </thead>
@@ -234,7 +234,7 @@ export function GmpPage() {
             </div>
           )}
 
-          <SectionTitle>What is GMP?</SectionTitle>
+          <SectionTitle>What is Buzz?</SectionTitle>
           <GmpExplainer
             issuePrice={listing?.issuePrice ?? issuePrice}
             gmp={gmp}
@@ -245,7 +245,7 @@ export function GmpPage() {
           <div className="mt-5 flex gap-2 border-t border-border pt-4 text-[13px] text-dim">
             <InfoIcon size={16} className="mt-0.5 shrink-0" aria-hidden />
             <p>
-              GMP is unofficial and can change rapidly. Always do your own research before investing.
+              Buzz is unofficial and can change rapidly. Always do your own research before investing.
               Data via InvestorGain{history.data?.updatedAt ? `, updated ${history.data.updatedAt}` : ""}.{" "}
               <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
                 Disclaimer
