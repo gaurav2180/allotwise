@@ -105,7 +105,10 @@ export const config = {
     enabled: (process.env.SCHEDULER_ENABLED ?? 'false') === 'true',
     runOnStart: (process.env.SCHEDULER_RUN_ON_START ?? 'true') === 'true',
     registrarsMs: num(process.env.SCHEDULER_REGISTRARS_MS, 60 * 60 * 1000),
-    gmpMetaMs: num(process.env.SCHEDULER_GMP_MS, 30 * 60 * 1000),
+    // 15 minutes: the source updates premiums several times an evening, and
+    // IPOwiz, which shows the same figures, refreshes about every 15 minutes.
+    // Each run is two requests (live table, subscription report).
+    gmpMetaMs: num(process.env.SCHEDULER_GMP_MS, 15 * 60 * 1000),
     registrarListsMs: num(process.env.SCHEDULER_REGISTRAR_LISTS_MS, 15 * 60 * 1000),
     registrarCheckMs: num(process.env.SCHEDULER_REGISTRAR_CHECK_MS, 60 * 60 * 1000),
   },

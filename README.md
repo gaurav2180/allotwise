@@ -242,7 +242,7 @@ to non-browser user agents, so the fetcher presents a browser UA
 recommended production setup. Each job runs its sync **script in a child
 process**, so a crash never touches the web server and the DB is written by a
 short-lived process. Jobs are overlap-guarded (a slow run skips its next tick).
-Defaults: registrar+GMP+metadata+link chain hourly, GMP every 30 min (tune via
+Defaults: registrar+GMP+metadata+link chain hourly, GMP every 15 min (tune via
 `SCHEDULER_*`). Alternatively set
 `SCHEDULER_ENABLED=true` to run it inside `npm start`.
 

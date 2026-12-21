@@ -2,7 +2,8 @@
 // Fills market_ipos from the one market source's live table: which IPOs exist,
 // their premium, price, lot, issue size, subscription, dates and debut price.
 //
-// Run every 30-60 min; GMP does not move faster than that. Upserts by
+// Runs every 15 min (SCHEDULER_GMP_MS), as often as the source's premiums are
+// worth re-reading. Upserts by
 // (source, slug) and records a history point whenever the premium moves.
 
 import { fetchAll } from '../src/gmp/index.js';
