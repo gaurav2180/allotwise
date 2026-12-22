@@ -77,7 +77,7 @@ export default function PrivacyPage() {
       <LegalSection title="7. Who else sees your data">
         <p>
           Running a check sends your PAN to the registrar you&rsquo;re checking against — KFintech, Link
-          Intime (MUFG Intime), Bigshare, or Maashitla — which processes it under its own privacy practices.
+          Intime (MUFG Intime), Bigshare, Maashitla, Skyline, or Purva — which processes it under its own privacy practices.
           Allotwise doesn&rsquo;t control those practices, but it does not hand your PAN to anyone else: see{" "}
           <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
             Disclaimer

@@ -2,12 +2,14 @@ import * as kfintech from './kfintech.js';
 import * as linkintime from './linkintime.js';
 import * as bigshare from './bigshare.js';
 import * as maashitla from './maashitla.js';
+import * as skyline from './skyline.js';
+import * as purva from './purva.js';
 import { AppError } from '../lib/errors.js';
 
 // Registrars with a queryable status endpoint. Each module exposes the same
 // two functions: queryByPan({ clientId, pan }) -> { found, records } and
 // normalizeRecords(records) -> normalized applications.
-const API_REGISTRARS = { kfintech, linkintime, bigshare, maashitla };
+const API_REGISTRARS = { kfintech, linkintime, bigshare, maashitla, skyline, purva };
 
 // Registrars whose status page cannot be queried server-side: the caller gets a
 // deep link to the registrar's own page instead. Empty since Bigshare dropped

@@ -68,6 +68,19 @@ export const config = {
     maxConcurrency: num(process.env.MAASHITLA_MAX_CONCURRENCY, 2),
   },
 
+  // HTML-form registrars (src/registrars/htmlForm.js).
+  skyline: {
+    base: str(process.env.SKYLINE_BASE, 'https://www.skylinerta.com'),
+    timeoutMs: num(process.env.SKYLINE_TIMEOUT_MS, 12000),
+    maxConcurrency: num(process.env.SKYLINE_MAX_CONCURRENCY, 2),
+  },
+
+  purva: {
+    base: str(process.env.PURVA_BASE, 'https://www.purvashare.com'),
+    timeoutMs: num(process.env.PURVA_TIMEOUT_MS, 12000),
+    maxConcurrency: num(process.env.PURVA_MAX_CONCURRENCY, 2),
+  },
+
   gmp: {
     // GMP sources are public web pages, not APIs. robots.txt allows `/` and the
     // content-signal permits reference use, but the sites sit behind Cloudflare,

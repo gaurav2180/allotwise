@@ -28,7 +28,7 @@ export default function TermsPage() {
       <LegalSection title="2. What the service does">
         <p>
           Allotwise looks up IPO allotment status against the registrar for the IPO you pick — KFintech, Link
-          Intime / MUFG Intime, Bigshare, or Maashitla, whichever one the issue uses. Alongside that, it shows
+          Intime / MUFG Intime, Bigshare, Maashitla, Skyline, or Purva, whichever one the issue uses. Alongside that, it shows
           Buzz (the unofficial pre-listing premium), live subscription figures, and an IPO calendar, gathered from the public
           sources named in the{" "}
           <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">

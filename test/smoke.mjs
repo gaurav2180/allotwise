@@ -963,3 +963,37 @@ test('push routes: off without keys; subscribe, replace and clear a list', async
     Object.assign(config.push, saved);
   }
 });
+
+test('skyline and purva: company lists, "no record", readable and unreadable results', async () => {
+  const sky = await import('../src/registrars/skyline.js');
+  const purva = await import('../src/registrars/purva.js');
+  const { labelledValues } = await import('../src/registrars/htmlForm.js');
+
+  assert.deepEqual(
+    sky.parseCompanies('<select name="company" id="company"><option value="">Select Company</option><OPTION value="3418" >ACETECH E-COMMERCE LIMITED</OPTION><OPTION value="4175" >AEGEUS &amp; CO LIMITED</OPTION></select>'),
+    [{ id: '3418', name: 'ACETECH E-COMMERCE LIMITED' }, { id: '4175', name: 'AEGEUS & CO LIMITED' }]
+  );
+  assert.deepEqual(
+    purva.parseCompanies(`<select name="company_id" id="company_id" required><option value="" selected disabled>Choose a company...</option><option value="95" >
+        Mother Agri Food Ltd
+      </option></select>`),
+    [{ id: '95', name: 'Mother Agri Food Ltd' }]
+  );
+
+  // Their real "no record" pages (the message, as served).
+  assert.deepEqual(sky.interpret('<div class="alert">No record found. We could not find any application matching the details entered.</div><ul class="ipoinfor"><li><div><label>Company Name</label></div><p>ACETECH</p></li></ul>'), { found: false, records: [] });
+  assert.deepEqual(purva.interpret('<div class="msg">No record found. Please re-check your Application Number or PAN Number.</div>'), { found: false, records: [] });
+
+  // A found record, in each layout these sites use for their forms.
+  const rows = sky.interpret('<table><tr><td>Name</td><td>RAVI KUMAR</td></tr><tr><td>Application No.</td><td>1234567</td></tr><tr><td>Shares Applied</td><td>1,600</td></tr><tr><td>Shares Allotted</td><td>1,600</td></tr></table>');
+  assert.deepEqual(sky.normalizeRecords(rows.records)[0], { applicationNumber: '1234567', applicantName: 'RAVI KUMAR', dpClientId: null, sharesApplied: 1600, sharesAllotted: 1600, status: 'allotted' });
+  const header = purva.interpret('<table><tr><th>Name</th><th>Applied Qty</th><th>Allotted Qty</th></tr><tr><td>SITA DEVI</td><td>3200</td><td>0</td></tr></table>');
+  assert.equal(purva.normalizeRecords(header.records)[0].status, 'not_allotted');
+  const labels = sky.interpret('<ul><li><label>Shares Applied</label><p>2400</p></li><li><label>Shares Allotted</label><p>Not Allotted</p></li></ul>');
+  assert.equal(labels.records[0].shares_allotted, 0);
+
+  // Anything else is refused, never read as "not allotted".
+  assert.throws(() => sky.interpret('<p>Your request could not be processed.</p>'), { code: 'UPSTREAM_UNREADABLE' });
+  assert.throws(() => purva.interpret('<table><tr><td>Name</td><td>X</td></tr><tr><td>Status</td><td>Pending</td></tr></table>'), { code: 'UPSTREAM_UNREADABLE' });
+  assert.ok(labelledValues('<table><tr><td>Shares Allotted</td><td>50</td></tr></table>').some(([k, v]) => k === 'Shares Allotted' && v === '50'));
+});

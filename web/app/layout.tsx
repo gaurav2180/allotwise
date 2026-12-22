@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Allotwise — IPO allotment and Buzz",
   description:
-    "Check IPO allotment across KFintech, MUFG Intime, Bigshare and Maashitla, and track the Buzz on current issues.",
+    "Check IPO allotment across KFintech, MUFG Intime, Bigshare, Maashitla, Skyline and Purva, and track the Buzz on current issues.",
   // Rows are full of date-like text ("Closes in 4d", "Listed 4 Sept") and PANs
   // that look number-ish. Without this, iOS Safari's data detectors rewrite
   // that text into links before React hydrates, which is a genuine hydration

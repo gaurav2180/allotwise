@@ -10,6 +10,8 @@ const PATTERNS = [
   ['linkintime', /mufg|link\s*intime/i],
   ['bigshare', /bigshare/i],
   ['maashitla', /maashitla/i],
+  ['skyline', /skyline/i],
+  ['purva', /purva/i],
 ];
 
 /** The in-app registrar a published name maps to, or null if we cannot query it. */

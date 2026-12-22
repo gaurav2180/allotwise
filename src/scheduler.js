@@ -81,6 +81,8 @@ export function startScheduler() {
           'sync-linkintime.js',
           'sync-bigshare.js',
           'sync-maashitla.js',
+          'sync-skyline.js',
+          'sync-purva.js',
           'sync-gmp.js',
           'sync-metadata.js',
           'link-ipos.js',
@@ -101,6 +103,8 @@ export function startScheduler() {
           'sync-linkintime.js',
           'sync-bigshare.js',
           'sync-maashitla.js',
+          'sync-skyline.js',
+          'sync-purva.js',
           'link-ipos.js',
           // Right after the links, so a newly published issue is notified now.
           'notify-allotment.js',

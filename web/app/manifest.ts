@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Allotwise — IPO allotment and Buzz",
     short_name: "Allotwise",
     description:
-      "Check IPO allotment across KFintech, MUFG Intime, Bigshare and Maashitla, and track the Buzz on current issues.",
+      "Check IPO allotment across KFintech, MUFG Intime, Bigshare, Maashitla, Skyline and Purva, and track the Buzz on current issues.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

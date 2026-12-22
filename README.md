@@ -1,7 +1,7 @@
 # Allotwise — allotment service
 
-Backend for IPO allotment-status lookups. KFintech and Link Intime (MUFG Intime)
-are queryable; Bigshare deep-links to the registrar. All route through one
+Backend for IPO allotment-status lookups. KFintech, Link Intime (MUFG Intime),
+Bigshare, Maashitla, Skyline and Purva are queryable. All route through one
 `/allotment` endpoint (see *Registrars*).
 
 ## Quick start
@@ -197,10 +197,19 @@ which company to select. If Bigshare ever drops its captcha it moves to `api` by
 adding `queryByPan`/`normalizeRecords` to its module — nothing in the route
 changes.
 
-These three cover the large majority of Indian mainboard and SME issues. Smaller
-registrars (Cameo, Skyline, Maashitla, Purva) can be added the same way: an
-`api` module if their data call is open, otherwise a `deeplink` entry plus a
-seeding parser.
+| Maashitla | `api` | Open JSON endpoints (company directory, check by PAN). |
+| Skyline | `api` | Plain HTML form, no captcha: company list from `/ipo.php`, a `csrf_token` from `display_application.php`, then the PAN posted there. |
+| Purva | `api` | Django form, no captcha: `csrfmiddlewaretoken` + cookie, PAN posted; the answer comes back through a redirect and a messages cookie, so redirects are followed by hand. |
+
+Skyline and Purva share `src/registrars/htmlForm.js`. Their "no record" pages
+are matched exactly (seen for `ZZZZZ9999Z`); a found record is read by its
+labels (applied, allotted, name). Not yet seen with a real allotted PAN: any
+page that does not give a clear allotted figure is refused as
+`UPSTREAM_UNREADABLE` ("check on the registrar's site"), never read as "not
+allotted". Check the first real results after an issue they handle.
+
+Cameo is not added: `ipostatus.cameoindia.com` could not be reached from
+outside India when tried (connection refused at the network level).
 
 ## Market data: one source
 

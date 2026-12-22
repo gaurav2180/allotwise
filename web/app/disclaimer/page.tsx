@@ -14,7 +14,7 @@ export default function DisclaimerPage() {
         <p>
           Allotwise is an independent tool built to read data that registrars, exchanges, and public trackers
           already publish. It is not affiliated with, endorsed by, or connected to KFintech, Link Intime
-          (MUFG Intime), Bigshare, Maashitla, NSE, BSE, SEBI, InvestorGain, or any issuer company named on
+          (MUFG Intime), Bigshare, Maashitla, Skyline, Purva, NSE, BSE, SEBI, InvestorGain, or any issuer company named on
           this site.
         </p>
       </LegalSection>
@@ -49,7 +49,7 @@ export default function DisclaimerPage() {
       <LegalSection title="5. Allotment results">
         <p>
           Allotment status is fetched directly from the registrar you&rsquo;re checking against — KFintech,
-          Link Intime (MUFG Intime), Bigshare, or Maashitla, whichever one the issue uses — at the moment you
+          Link Intime (MUFG Intime), Bigshare, Maashitla, Skyline, or Purva, whichever one the issue uses — at the moment you
           run the check. Allotwise passes that result through; it does not decide, delay, or influence an
           allotment outcome. Errors, delays, or downtime at the registrar&rsquo;s end are outside
           Allotwise&rsquo;s control.
@@ -58,8 +58,10 @@ export default function DisclaimerPage() {
 
       <LegalSection title="6. Other third-party data">
         <p>
-          The IPO list, dates, subscription figures and Buzz come from one public IPO-tracking site,
-          InvestorGain (investorgain.com). It can lag the registrar or exchanges, or be temporarily
+          The IPO list, dates, subscription figures and Buzz come from a public IPO-tracking site,
+          InvestorGain (investorgain.com). Full price bands come from IPO Watch (ipowatch.in), whose own Buzz
+          figures are shown, and named as such, only while InvestorGain has none. Either can lag the registrar
+          or exchanges, or be temporarily
           unreachable — see{" "}
           <Link href="/terms" className="underline underline-offset-2 hover:no-underline">
             Terms
