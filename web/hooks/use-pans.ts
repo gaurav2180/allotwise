@@ -1,9 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { loadPans, savePans, newPanId, type PanEntry } from "@/lib/pan";
 
 const CHANGED_EVENT = "allotwise:pans-changed";
+const EVENTS = [CHANGED_EVENT, "storage"] as const;
+
+/*
+ * The saved PANs as an external store over localStorage. The snapshot is
+ * cached and replaced only when something announces a change, because
+ * useSyncExternalStore needs the same array back on every read in between.
+ */
+let snapshot: PanEntry[] | null = null;
+const EMPTY: PanEntry[] = [];
+
+function subscribe(onChange: () => void) {
+  // Read afresh on mount: another tab may have changed it while none listened.
+  snapshot = null;
+  const changed = () => {
+    snapshot = null;
+    onChange();
+  };
+  for (const e of EVENTS) window.addEventListener(e, changed);
+  return () => {
+    for (const e of EVENTS) window.removeEventListener(e, changed);
+  };
+}
+
+const getSnapshot = () => (snapshot ??= loadPans());
+// null on the server and while hydrating: "not read yet", not "empty".
+const getServerSnapshot = () => null;
 
 /**
  * The saved-PAN list, backed by localStorage.
@@ -13,26 +39,13 @@ const CHANGED_EVENT = "allotwise:pans-changed";
  * not be conflated during the first paint.
  */
 export function usePans() {
-  const [pans, setPans] = useState<PanEntry[]>([]);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setPans(loadPans());
-    setReady(true);
-
-    // Keep every mounted consumer in sync, including other tabs.
-    const sync = () => setPans(loadPans());
-    window.addEventListener(CHANGED_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(CHANGED_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
+  const stored = useSyncExternalStore<PanEntry[] | null>(subscribe, getSnapshot, getServerSnapshot);
+  const pans = stored ?? EMPTY;
+  const ready = stored !== null;
 
   const commit = useCallback((next: PanEntry[]) => {
     savePans(next);
-    setPans(next);
+    // Every mounted consumer, in this tab; other tabs hear "storage".
     window.dispatchEvent(new Event(CHANGED_EVENT));
   }, []);
 

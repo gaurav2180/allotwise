@@ -83,8 +83,8 @@ const signColor = (n: number | null) =>
  */
 /**
  * The expected listing gain, said in words with its basis: which past issues
- * it comes from and how often those lost. Replaces the premium, which no
- * source publishes since SEBI's advisory of 16 Dec 2026.
+ * it comes from and how often those lost. Stands in for Buzz on an issue with
+ * none; beside Buzz it is shown short, as a second opinion (SubscriptionCheck).
  */
 function EstimateNote({ ipo, estimate }: { ipo: IpoListItem; estimate: ListingEstimate }) {
   const [lo, hi] = estimate.similarSubscription;
@@ -115,11 +115,35 @@ function EstimateNote({ ipo, estimate }: { ipo: IpoListItem; estimate: ListingEs
   );
 }
 
+/**
+ * Beside Buzz: what past issues subscribed like this one went on to do. One
+ * line, so it reads as a cross-check on the premium rather than a rival figure.
+ */
+function SubscriptionCheck({ ipo, estimate }: { ipo: IpoListItem; estimate: ListingEstimate }) {
+  const board = ipo.board === "sme" ? "SME" : "mainboard";
+  return (
+    <div className="-mx-2 mb-1 rounded-control px-2 py-2">
+      <div className="flex items-baseline gap-3">
+        <span className="shrink-0 text-[12px] text-dim">Subscription says</span>
+        <span className="num min-w-0 flex-1 text-[13px] font-medium" style={{ color: signColor(estimate.median) }}>
+          {pctRange(estimate.low, estimate.high)}
+          <span className="ml-1.5 text-[11px] font-normal text-dim">typical {wholePct(estimate.median)}</span>
+        </span>
+      </div>
+      <p className="mt-1 text-[11px] leading-snug text-dim">
+        How the middle half of {estimate.sample} past {board} IPOs subscribed like this one ({times(estimate.subscription)}
+        {estimate.final ? "" : " so far"}) listed. A cross-check on Buzz, not a forecast.
+      </p>
+    </div>
+  );
+}
+
 export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
   // Once listed, what a lot really made replaces what the premium forecast.
   const listed = Boolean(ipo.listing);
   const profit = listed ? listingGainPerLot(ipo.lotSize, ipo.listing) : expectedProfitPerLot(ipo);
   const estimate = !listed && ipo.gmp === null ? ipo.listingEstimate : null;
+  const crossCheck = !listed && ipo.gmp !== null ? ipo.listingEstimate : null;
   const router = useRouter();
 
   // Opening a row is the signal someone may open the GMP page next, so both
@@ -165,6 +189,7 @@ export function IpoDetailPanel({ ipo }: { ipo: IpoListItem }) {
       )}
 
       {estimate && <EstimateNote ipo={ipo} estimate={estimate} />}
+      {crossCheck && <SubscriptionCheck ipo={ipo} estimate={crossCheck} />}
 
       <AllotmentChances ipo={ipo} />
 

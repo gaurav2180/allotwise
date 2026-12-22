@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 
@@ -12,10 +12,13 @@ import { MoonIcon, SunIcon } from "@phosphor-icons/react";
  * new theme is revealed through an expanding clip. Browsers without the API,
  * and anyone who prefers reduced motion, get the plain instant switch.
  */
+const noop = () => () => {};
+
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // False while server-rendering and hydrating, true after: the theme is only
+  // known in the browser.
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
 
   const isDark = resolvedTheme === "dark";
 

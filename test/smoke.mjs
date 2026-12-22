@@ -821,3 +821,58 @@ test('investorgain: live subscription report, by category, keyed by issue id', a
   assert.equal(rows[1].qib, null);
   assert.equal(rows[1].rii, 1.93);
 });
+
+test('investorgain: registrar link from a row\'s Check Allotment badge', async () => {
+  const { registrarFromRow, parse } = await import('../src/gmp/investorgain.js');
+  const cell = '<a href="/gmp/svatantra-microfin-ipo/2374/" title="Svatantra Microfin" target="_parent">Svatantra Microfin</a> <span class="badge rounded-pill bg-secondary d-inline ms-2">IPO</span><a href="https://in.mpms.mufg.com/Initial_Offer/public-issues.html" title="Check Allotment" target="_blank"><span class="badge rounded-pill bg-success d-inline ms-2">Allotted</span></a>';
+  assert.deepEqual(registrarFromRow(cell), {
+    registrarUrl: 'https://in.mpms.mufg.com/Initial_Offer/public-issues.html',
+    registrarName: 'MUFG Intime India Pvt.Ltd.',
+  });
+  // An unknown registrar keeps its link, without a name; no link, nothing.
+  assert.deepEqual(registrarFromRow('<a href="https://rta.example.in/status" title="Check Allotment">x</a>'), {
+    registrarUrl: 'https://rta.example.in/status',
+    registrarName: null,
+  });
+  assert.deepEqual(registrarFromRow('<a href="/gmp/x/1/" title="X">X</a>'), { registrarUrl: null, registrarName: null });
+  assert.deepEqual(registrarFromRow('<a href="http://insecure.example/" title="Check Allotment">x</a>'), { registrarUrl: null, registrarName: null });
+
+  // And through the table parse, the name still comes out clean.
+  const td = (label, inner) => `<td data-label="${label}"><div>${inner}</div></td>`;
+  const [rec] = parse(`<table><tr>${td('Name', cell)}${td('Price (₹)', '110')}${td('Open', '16-Dec')}${td('Close', '18-Dec')}</tr></table>`, { ref: new Date('2026-12-22T00:00:00Z') });
+  assert.equal(rec.name, 'Svatantra Microfin');
+  assert.equal(rec.registrarName, 'MUFG Intime India Pvt.Ltd.');
+});
+
+test('ipowatch: full price bands from the home page data, keyed by a loose name', async () => {
+  const { parseBands, nameKey } = await import('../src/gmp/ipowatch.js');
+  const ipo = (o) => JSON.stringify({ id: 1, slug: 's', name: o.name, type: 'Mainboard', issueStatus: 'Open', issuePrice: 1, priceBand: o.band });
+  // As served: escaped inside a script payload.
+  const html = `<script>self.__next_f.push([1,${JSON.stringify(`"initialIpos":[${[
+    ipo({ name: 'Carlsberg India', band: '₹404.00 - ₹425.00' }),
+    ipo({ name: 'NDR InvIT Trust ', band: '₹144.00 - ₹145.00' }),
+    ipo({ name: 'Maharaja Polyfab', band: '₹84.00' }),
+    ipo({ name: 'Battery Smart', band: 'TBA' }),
+    ipo({ name: 'Carlsberg India', band: '₹1.00 - ₹2.00' }),
+  ].join(',')}]`)}])</script>`;
+  const bands = parseBands(html);
+  assert.equal(bands.size, 3);
+  assert.deepEqual(bands.get(nameKey('Carlsberg India Ltd')), { name: 'Carlsberg India', board: 'Mainboard', status: 'Open', priceBand: '₹404 to ₹425', cap: 425 });
+  assert.equal(bands.get(nameKey('NDR InvIT')).priceBand, '₹144 to ₹145');
+  assert.equal(bands.get(nameKey('Maharaja Polyfab')).priceBand, '₹84');
+  assert.equal(bands.get(nameKey('Battery Smart')), undefined);
+});
+
+test('buzz alert: only when a good table has priced issues and none quoted', async () => {
+  const { buzzIncidents } = await import('../src/gmp/health.js');
+  const ok = [{ id: 'investorgain', ok: true }];
+  const row = (o) => ({ status: 'open', listingPrice: null, priceBand: '₹100', gmp: null, ...o });
+  const blank = [row({}), row({ status: 'upcoming' }), row({ status: 'listed', listingPrice: 120, gmp: 5 })];
+  assert.deepEqual([...buzzIncidents(blank, ok).keys()], ['buzz:blank']);
+  // One issue quoted is enough to call the source healthy.
+  assert.equal(buzzIncidents([...blank, row({ gmp: 4 })], ok).size, 0);
+  // Upcoming issues without a price are not expected to have Buzz.
+  assert.equal(buzzIncidents([row({ priceBand: null }), row({ priceBand: null })], ok).size, 0);
+  // A failed fetch alerts through its own error, not this.
+  assert.equal(buzzIncidents([], [{ id: 'investorgain', ok: false }]).size, 0);
+});

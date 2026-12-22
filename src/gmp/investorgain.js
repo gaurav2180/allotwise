@@ -161,6 +161,42 @@ export function gmpFromPercent(pct, price) {
   return Math.round((pct * price) / 100);
 }
 
+// Registrars by the host of their allotment-status page, in the names the
+// issue pages used to give ("Kfin Technologies Ltd."), which the in-app
+// registrar modules are matched on (src/lib/coverage.js).
+const REGISTRAR_HOSTS = [
+  [/(^|\.)kfintech\.com$/i, 'Kfin Technologies Ltd.'],
+  [/(^|\.)(mpms\.mufg\.com|linkintime\.co\.in)$/i, 'MUFG Intime India Pvt.Ltd.'],
+  [/(^|\.)bigshareonline\.com$/i, 'Bigshare Services Pvt.Ltd.'],
+  [/(^|\.)maashitla\.com$/i, 'Maashitla Securities Pvt.Ltd.'],
+  [/(^|\.)skylinerta\.com$/i, 'Skyline Financial Services Pvt.Ltd.'],
+  [/(^|\.)cameoindia\.com$/i, 'Cameo Corporate Services Ltd.'],
+  [/(^|\.)purvashare\.com$/i, 'Purva Sharegistry (India) Pvt.Ltd.'],
+  [/(^|\.)integratedregistry\.in$/i, 'Integrated Registry Management Services Pvt.Ltd.'],
+  [/(^|\.)beetalfinancial\.com$/i, 'Beetal Financial & Computer Services Pvt.Ltd.'],
+];
+
+/**
+ * The registrar's allotment-status page from the row's "Check Allotment"
+ * link, which the table shows once allotment is out. Since the issue pages
+ * went browser-rendered (16 Dec 2026) this is the only place it is printed.
+ * The name is known only for registrars listed above.
+ */
+export function registrarFromRow(nameCell) {
+  const href = String(nameCell ?? '').match(/<a[^>]*href="(https:\/\/[^"\s]+)"[^>]*title="Check Allotment"/i)?.[1];
+  if (!href) return { registrarUrl: null, registrarName: null };
+  let host = '';
+  try {
+    host = new URL(decodeEntities(href)).hostname;
+  } catch {
+    return { registrarUrl: null, registrarName: null };
+  }
+  return {
+    registrarUrl: decodeEntities(href),
+    registrarName: REGISTRAR_HOSTS.find(([re]) => re.test(host))?.[1] ?? null,
+  };
+}
+
 /** Parse the live table: every current issue and everything the list shows. */
 export function parse(html, { ref = new Date() } = {}) {
   const today = ref.toISOString().slice(0, 10);
@@ -234,6 +270,7 @@ export function parse(html, { ref = new Date() } = {}) {
       subscription: positive(stripTags(c.Sub)),
       listingPrice,
       listingExchanges: exchangeBadge,
+      ...registrarFromRow(nameCell),
     });
   }
   return records;

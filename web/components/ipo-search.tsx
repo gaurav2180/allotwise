@@ -18,14 +18,16 @@ export function IpoSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const onAppPage = pathname === "/app";
 
-  useEffect(() => {
+  // Leaving /app closes and clears the box, done during render rather than in
+  // an effect so the list never paints one frame still filtered.
+  const [wasOnAppPage, setWasOnAppPage] = useState(onAppPage);
+  if (wasOnAppPage !== onAppPage) {
+    setWasOnAppPage(onAppPage);
     if (!onAppPage) {
       setOpen(false);
       setQuery("");
     }
-    // Only fires on navigation away from /app.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onAppPage]);
+  }
 
   useEffect(() => {
     if (open) inputRef.current?.focus();

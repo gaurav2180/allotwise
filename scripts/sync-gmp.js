@@ -20,6 +20,8 @@ import {
   listingHistoryState,
 } from '../src/db/index.js';
 import { logger } from '../src/lib/logger.js';
+import { reportIncidents } from '../src/lib/alerts.js';
+import { buzzIncidents } from '../src/gmp/health.js';
 
 /**
  * Times subscribed by category (retail, sHNI, bHNI, QIB…) for each current
@@ -105,6 +107,8 @@ async function main() {
         listingExchanges: rec.listingExchanges,
         sourcePath: rec.sourcePath,
         subscription: rec.subscription,
+        registrarUrl: rec.registrarUrl,
+        registrarName: rec.registrarName,
       });
     }
 
@@ -140,6 +144,12 @@ async function main() {
       pastListings,
       source: sources.map((s) => `${s.id}:${s.ok ? s.count : 'FAIL'}`).join(','),
     });
+    // Sent once when Buzz goes blank, once more when it comes back.
+    if (allOk) {
+      const buzz = buzzIncidents(records, sources);
+      if (buzz.size) logger.warn('buzz blank', { seen: records.length });
+      await reportIncidents(buzz, { stateKey: 'gmp-incidents' });
+    }
     if (sources.some((s) => !s.ok)) process.exitCode = 1;
   } catch (err) {
     logger.error('gmp sync failed', { message: err.message });

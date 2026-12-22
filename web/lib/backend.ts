@@ -108,6 +108,8 @@ export async function backendGet<T = unknown>(
         ? "The registrar did not respond in time."
         : "Could not reach the Allotwise service.",
     };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
