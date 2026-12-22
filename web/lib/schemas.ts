@@ -43,6 +43,7 @@ export const calendarRowSchema = z.object({
   priceBand: z.string().nullable(),
   lotSize: z.number().nullable().default(null),
   issueSize: z.string().nullable().default(null),
+  listingExchanges: z.string().nullable().default(null),
   gmp: z.number().nullable(),
   estListingPrice: z.number().nullable(),
   estGainPct: z.number().nullable(),

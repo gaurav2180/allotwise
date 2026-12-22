@@ -63,6 +63,9 @@ marketRouter.get('/calendar', (req, res, next) => {
           priceBand: i.priceBand,
           lotSize: i.lotSize,
           issueSize: i.issueSize,
+          // "NSE SME" / "BSE SME" from the table's badge; older mainboard rows
+          // may carry "BSE, NSE" from the issue page; often null for new ones.
+          listingExchanges: i.listingExchanges ?? null,
           gmp: i.gmp,
           estListingPrice: i.estListingPrice,
           estGainPct: i.estGainPct,

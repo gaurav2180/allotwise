@@ -126,6 +126,33 @@ export function listingGainPerLot(
   return Math.round(lotSize * (listing.price - listing.issuePrice) * 100) / 100;
 }
 
+/**
+ * The board as a row shows it: the SME platform when known ("NSE SME",
+ * "BSE SME"), since that decides where the shares trade; "Mainboard" otherwise.
+ */
+export function boardLabel(ipo: { board: string; listingExchanges?: string | null }): string {
+  if (ipo.board !== "sme") return "Mainboard";
+  const ex = ipo.listingExchanges ?? "";
+  if (/\bNSE\b/i.test(ex) && !/\bBSE\b/i.test(ex)) return "NSE SME";
+  if (/\bBSE\b/i.test(ex) && !/\bNSE\b/i.test(ex)) return "BSE SME";
+  return "SME";
+}
+
+const BUZZ_SOURCES: Record<string, string> = { investorgain: "InvestorGain", ipowatch: "IPO Watch" };
+
+/**
+ * Who the Buzz on these rows comes from, for the line under a list:
+ * InvestorGain normally; IPO Watch while its standby figures are showing.
+ */
+export function buzzSourceNames(rows: { gmp: number | null; gmpSource?: string | null; source?: string }[]): string {
+  const names = new Set<string>();
+  for (const r of rows) {
+    if (r.gmp === null) continue;
+    names.add(BUZZ_SOURCES[r.gmpSource ?? r.source ?? ""] ?? "InvestorGain");
+  }
+  return names.size ? [...names].sort().join(" and ") : "InvestorGain";
+}
+
 export function formatPriceBand(band: string | null | undefined): string | null {
   if (!band) return null;
   const nums = [...band.matchAll(/([\d,]+(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")));

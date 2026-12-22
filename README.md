@@ -216,6 +216,7 @@ matched IPOwiz where IPO Ji and IPO Watch each disagreed.
 | live table, "Check Allotment" badge | registrar and its allotment-status page, once allotment is out | `npm run sync:gmp` |
 | issue page `/gmp/<slug>/<id>/` | logo (browser-rendered since 16 Dec 2026, so no longer the band, exchanges or registrar) | `npm run sync:meta` |
 | IPO Watch home page (`src/gmp/ipowatch.js`) | full price band (`₹404 to ₹425`) for open and upcoming issues, kept only when its cap equals the table's price | `npm run sync:meta` |
+| IPO Watch home page, `gmp` | standby premium, used only while InvestorGain's are blank for every issue (rows then carry `gmpSource: "ipowatch"`) | `npm run sync:gmp` |
 | issue page, day-wise table | GMP history (served live by `/gmp?ipo=`, cached 15 min) | on request |
 
 One source means nothing on a row can contradict anything else on it. Earlier
@@ -266,7 +267,8 @@ a browser User-Agent and nothing failed loudly), so the scheduler checks them:
   and why (`not-in-registrar-list` or `registrar-not-supported`).
 - **Every GMP sync** — if InvestorGain's table parses but none of its priced,
   unlisted issues has Buzz (the hidden `~gmp_percent_calc` field has gone),
-  a `buzz:blank` alert is sent, and RESOLVED once Buzz is back
+  IPO Watch's premiums stand in and a `buzz:blank` alert is sent, and
+  RESOLVED once Buzz is back
   (`src/gmp/health.js`).
 - **`GET /health`** returns `degraded`, `problems`, each registrar's list and
   self-test state, and the coverage summary. Its status code follows the

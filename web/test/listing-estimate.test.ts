@@ -55,3 +55,13 @@ describe("expected listing gain", () => {
     expect(calendarRowSchema.parse({ ...row, listingEstimate: estimate }).listingEstimate?.median).toBe(15.7);
   });
 });
+
+describe("boardLabel", () => {
+  it("names the SME platform when the exchange is known", async () => {
+    const { boardLabel } = await import("@/lib/utils");
+    expect(boardLabel({ board: "sme", listingExchanges: "NSE SME" })).toBe("NSE SME");
+    expect(boardLabel({ board: "sme", listingExchanges: "BSE SME" })).toBe("BSE SME");
+    expect(boardLabel({ board: "sme", listingExchanges: null })).toBe("SME");
+    expect(boardLabel({ board: "mainboard", listingExchanges: "BSE, NSE" })).toBe("Mainboard");
+  });
+});

@@ -857,7 +857,7 @@ test('ipowatch: full price bands from the home page data, keyed by a loose name'
   ].join(',')}]`)}])</script>`;
   const bands = parseBands(html);
   assert.equal(bands.size, 3);
-  assert.deepEqual(bands.get(nameKey('Carlsberg India Ltd')), { name: 'Carlsberg India', board: 'Mainboard', status: 'Open', priceBand: '₹404 to ₹425', cap: 425 });
+  assert.deepEqual(bands.get(nameKey('Carlsberg India Ltd')), { name: 'Carlsberg India', board: 'Mainboard', status: 'Open', priceBand: '₹404 to ₹425', cap: 425, gmp: null });
   assert.equal(bands.get(nameKey('NDR InvIT')).priceBand, '₹144 to ₹145');
   assert.equal(bands.get(nameKey('Maharaja Polyfab')).priceBand, '₹84');
   assert.equal(bands.get(nameKey('Battery Smart')), undefined);
@@ -875,4 +875,28 @@ test('buzz alert: only when a good table has priced issues and none quoted', asy
   assert.equal(buzzIncidents([row({ priceBand: null }), row({ priceBand: null })], ok).size, 0);
   // A failed fetch alerts through its own error, not this.
   assert.equal(buzzIncidents([], [{ id: 'investorgain', ok: false }]).size, 0);
+});
+
+test('ipowatch: standby premium fills only blank, unlisted rows whose cap matches', async () => {
+  const { fillPremiums, nameKey } = await import('../src/gmp/ipowatch.js');
+  const capOf = (b) => Math.max(...[...String(b).matchAll(/\d+/g)].map(Number));
+  const current = new Map([
+    [nameKey('Anjali Labtech'), { cap: 539, gmp: 303 }],
+    [nameKey('Carlsberg India'), { cap: 425, gmp: 110 }],
+    [nameKey('Other Co'), { cap: 100, gmp: null }],
+  ]);
+  const rec = (o) => ({ gmp: null, listingPrice: null, ...o });
+  const records = [
+    rec({ name: 'Anjali Labtech', priceBand: '₹539' }),
+    rec({ name: 'Carlsberg India', priceBand: '₹400' }), // cap disagrees
+    rec({ name: 'Other Co', priceBand: '₹100' }), // no standby figure
+    rec({ name: 'Anjali Labtech', priceBand: '₹539', gmp: 280 }), // already quoted
+  ];
+  assert.equal(fillPremiums(records, current, { capOf }), 1);
+  assert.deepEqual(
+    { gmp: records[0].gmp, est: records[0].estListingPrice, pct: records[0].estGainPct, src: records[0].gmpSource },
+    { gmp: 303, est: 842, pct: 56.22, src: 'ipowatch' }
+  );
+  assert.equal(records[1].gmp, null);
+  assert.equal(records[3].gmp, 280);
 });

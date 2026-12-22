@@ -22,6 +22,26 @@ import {
 import { logger } from '../src/lib/logger.js';
 import { reportIncidents } from '../src/lib/alerts.js';
 import { buzzIncidents } from '../src/gmp/health.js';
+import { fetchBands, fillPremiums } from '../src/gmp/ipowatch.js';
+
+const capOf = (band) => {
+  const ns = [...String(band ?? '').replace(/,/g, '').matchAll(/\d+(?:\.\d+)?/g)].map(Number);
+  return ns.length ? Math.max(...ns) : null;
+};
+
+/**
+ * When InvestorGain's premiums are blank across the board, IPO Watch's stand
+ * in (src/gmp/ipowatch.js), so Buzz does not vanish while the source is fixed.
+ * The alert still goes out: this is a stopgap, not a fix.
+ */
+async function standbyPremiums(records) {
+  try {
+    return fillPremiums(records, await fetchBands(), { capOf });
+  } catch (err) {
+    logger.warn('standby premiums not available', { message: err.message });
+    return 0;
+  }
+}
 
 /**
  * Times subscribed by category (retail, sHNI, bHNI, QIB…) for each current
@@ -91,6 +111,11 @@ async function main() {
   try {
     const { records, sources } = await fetchAll();
 
+    // Decided before anything is saved, so the standby figures are what get
+    // written and recorded in the premium history.
+    const buzz = buzzIncidents(records, sources);
+    const standby = buzz.size ? await standbyPremiums(records) : 0;
+
     let inserted = 0;
     let updated = 0;
     for (const rec of records) {
@@ -138,6 +163,7 @@ async function main() {
       inserted,
       updated,
       quoted: records.filter((r) => r.gmp !== null).length,
+      standby,
       staleCleared,
       superseded,
       subscribed,
@@ -146,8 +172,12 @@ async function main() {
     });
     // Sent once when Buzz goes blank, once more when it comes back.
     if (allOk) {
-      const buzz = buzzIncidents(records, sources);
-      if (buzz.size) logger.warn('buzz blank', { seen: records.length });
+      if (buzz.size) {
+        logger.warn('buzz blank', { seen: records.length, standby });
+        for (const [k, text] of buzz) {
+          buzz.set(k, `${text} ${standby ? `Showing IPO Watch's premium for ${standby} issues meanwhile.` : 'No standby premium was available either.'}`);
+        }
+      }
       await reportIncidents(buzz, { stateKey: 'gmp-incidents' });
     }
     if (sources.some((s) => !s.ok)) process.exitCode = 1;

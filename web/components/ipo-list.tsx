@@ -18,7 +18,7 @@ import { usePans } from "@/hooks/use-pans";
 import { useIpoSearch } from "@/hooks/use-ipo-search";
 import { useIpos } from "@/hooks/use-ipos";
 import type { IpoListItem } from "@/lib/schemas";
-import { allotmentPublished, derivePhase } from "@/lib/utils";
+import { allotmentPublished, buzzSourceNames, derivePhase } from "@/lib/utils";
 import { useToday } from "@/hooks/use-today";
 import { useWatchlist } from "@/lib/tracking";
 import { recentResults } from "@/components/todays-results";
@@ -486,7 +486,7 @@ export function IpoList() {
               names its source where that actually matters, and the rest was
               implementation detail dressed up as a disclosure. */}
           <p className="mt-6 text-[12px] text-dim">
-            Buzz and its percentage are shown as InvestorGain quotes them. Buzz is unofficial
+            Buzz and its percentage are shown as quoted by {buzzSourceNames(query.data?.ipos ?? [])}. Buzz is unofficial
             and is not a quoted price.{" "}
             <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
               Disclaimer

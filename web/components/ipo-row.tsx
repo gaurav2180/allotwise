@@ -40,6 +40,7 @@ import {
   signedPct,
   times,
   wholePct,
+  boardLabel,
 } from "@/lib/utils";
 
 /**
@@ -278,7 +279,7 @@ export function IpoRow({
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-dim">
               <span>{stateLine(ipo, today)}</span>
               <span aria-hidden>·</span>
-              <span className="shrink-0">{ipo.board === "sme" ? "SME" : "Mainboard"}</span>
+              <span className="shrink-0">{boardLabel(ipo)}</span>
             </div>
           </div>
           {/* Room for the star, which sits over this spot on a phone. */}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { IpoLogo } from "@/components/ipo-logo";
 import { useIpos } from "@/hooks/use-ipos";
-import { appIpoHref, derivePhase, expectedGain, expectedProfitPerLot, inr, pctRange, signedPct, wholePct } from "@/lib/utils";
+import { appIpoHref, buzzSourceNames, derivePhase, expectedGain, expectedProfitPerLot, inr, pctRange, signedPct, wholePct } from "@/lib/utils";
 
 const tone = (n: number | null) =>
   n === null || n === 0 ? "var(--dim)" : n > 0 ? "var(--positive)" : "var(--negative)";
@@ -132,7 +132,7 @@ export function LiveGmp() {
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
             <p className="text-[11px] text-dim">
               {anyGmp
-                ? "Buzz via InvestorGain · unofficial."
+                ? `Buzz via ${buzzSourceNames(data?.ipos ?? [])} · unofficial.`
                 : "Estimated from subscription and past listings · not Buzz."}{" "}
               <Link href="/disclaimer" className="underline underline-offset-2 hover:no-underline">
                 Disclaimer
