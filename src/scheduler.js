@@ -84,6 +84,7 @@ export function startScheduler() {
           'sync-gmp.js',
           'sync-metadata.js',
           'link-ipos.js',
+          'notify-allotment.js',
         ]),
     },
     // GMP alone, more often than the full chain, so premiums stay fresh.
@@ -101,6 +102,8 @@ export function startScheduler() {
           'sync-bigshare.js',
           'sync-maashitla.js',
           'link-ipos.js',
+          // Right after the links, so a newly published issue is notified now.
+          'notify-allotment.js',
         ]),
     },
     // Self-test of every registrar and the coverage report, so a source that

@@ -627,3 +627,54 @@ export function listingHistoryState() {
     .all();
   return Object.fromEntries(rows.map((r) => [r.board, { count: r.n, ageHours: r.ageHours }]));
 }
+
+// --- Web push subscriptions ------------------------------------------------
+
+/** Insert or replace one browser's subscription and the slugs it follows. */
+export function savePushSubscription({ endpoint, p256dh, auth, slugs }) {
+  getDb()
+    .prepare(
+      `INSERT INTO push_subscriptions (endpoint, p256dh, auth, slugs) VALUES (?, ?, ?, ?)
+       ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
+         slugs = excluded.slugs, updated_at = datetime('now')`
+    )
+    .run(endpoint, p256dh, auth, JSON.stringify(slugs));
+}
+
+export function deletePushSubscription(endpoint) {
+  const d = getDb();
+  d.prepare('DELETE FROM push_sent WHERE endpoint = ?').run(endpoint);
+  return d.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint).changes;
+}
+
+export function listPushSubscriptions() {
+  return getDb()
+    .prepare('SELECT endpoint, p256dh, auth, slugs FROM push_subscriptions')
+    .all()
+    .map((r) => {
+      let slugs = [];
+      try {
+        slugs = JSON.parse(r.slugs);
+      } catch {
+        slugs = [];
+      }
+      return { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth }, slugs: Array.isArray(slugs) ? slugs : [] };
+    });
+}
+
+/** Slugs a subscription follows, once some have been dropped as finished. */
+export function setPushSlugs(endpoint, slugs) {
+  getDb()
+    .prepare(`UPDATE push_subscriptions SET slugs = ?, updated_at = datetime('now') WHERE endpoint = ?`)
+    .run(JSON.stringify(slugs), endpoint);
+}
+
+export function pushWasSent(endpoint, slug, kind) {
+  return Boolean(
+    getDb().prepare('SELECT 1 FROM push_sent WHERE endpoint = ? AND slug = ? AND kind = ?').get(endpoint, slug, kind)
+  );
+}
+
+export function markPushSent(endpoint, slug, kind) {
+  getDb().prepare('INSERT OR IGNORE INTO push_sent (endpoint, slug, kind) VALUES (?, ?, ?)').run(endpoint, slug, kind);
+}

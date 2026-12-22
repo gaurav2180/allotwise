@@ -2,6 +2,7 @@ import express from 'express';
 import { allotmentRouter } from './routes/allotment.js';
 import { metaRouter } from './routes/meta.js';
 import { marketRouter } from './routes/market.js';
+import { pushRouter } from './routes/push.js';
 import { globalLimiter } from './lib/rateLimit.js';
 import { config } from './config.js';
 import { AppError } from './lib/errors.js';
@@ -50,6 +51,7 @@ export function createApp() {
   app.use(metaRouter);
   app.use(marketRouter);
   app.use(allotmentRouter);
+  app.use(pushRouter);
 
   app.use((req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: `No route for ${req.method} ${req.path}` } });

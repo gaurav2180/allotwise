@@ -900,3 +900,66 @@ test('ipowatch: standby premium fills only blank, unlisted rows whose cap matche
   assert.equal(records[1].gmp, null);
   assert.equal(records[3].gmp, 280);
 });
+
+test('allotment notifications: when each kind is sent, waited on or dropped', async () => {
+  const { decide, shortRegistrar } = await import('../src/lib/allotmentNotify.js');
+  const ipo = { name: 'Anjali Labtech', allotmentDate: '2026-12-23', listingPrice: null, status: 'closed', registrarName: 'Bigshare Services Pvt.Ltd.' };
+  const at = (iso) => new Date(iso);
+  // In-app registrar: the moment it lists the issue, whatever the hour.
+  assert.equal(decide({ ipo, linked: true, inApp: true }, at('2026-12-23T05:00:00Z')).action, 'send');
+  assert.equal(decide({ ipo, linked: false, inApp: true }, at('2026-12-23T16:00:00Z')).action, 'wait');
+  // Link-out registrar: from 8 pm IST (14:30 UTC) on the date.
+  assert.equal(decide({ ipo, linked: false, inApp: false }, at('2026-12-23T14:00:00Z')).action, 'wait');
+  const late = decide({ ipo, linked: false, inApp: false }, at('2026-12-23T14:45:00Z'));
+  assert.equal(late.action, 'send');
+  assert.match(late.body, /Bigshare Services's site/);
+  // Listed, gone, or days late: dropped quietly.
+  assert.equal(decide({ ipo: { ...ipo, listingPrice: 600 }, linked: true, inApp: true }).action, 'drop');
+  assert.equal(decide({ ipo: null, linked: false, inApp: false }).action, 'drop');
+  assert.equal(decide({ ipo, linked: true, inApp: true }, at('2026-12-29T05:00:00Z')).action, 'drop');
+  assert.equal(shortRegistrar('Purva Sharegistry (India) Pvt.Ltd.'), 'Purva Sharegistry');
+});
+
+test('push subscriptions: only real push services, well-formed keys', async () => {
+  const { parseSubscription } = await import('../src/lib/allotmentNotify.js');
+  const keys = { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' };
+  assert.ok(parseSubscription({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys }));
+  assert.ok(parseSubscription({ endpoint: 'https://web.push.apple.com/QF1', keys }));
+  assert.ok(parseSubscription({ endpoint: 'https://wns2-par02p.notify.windows.com/w/?token=x', keys }));
+  // Anywhere else would make the server POST wherever a caller liked.
+  assert.equal(parseSubscription({ endpoint: 'https://169.254.169.254/latest', keys }), null);
+  assert.equal(parseSubscription({ endpoint: 'http://fcm.googleapis.com/x', keys }), null);
+  assert.equal(parseSubscription({ endpoint: 'https://evil.example/fcm.googleapis.com', keys }), null);
+  assert.equal(parseSubscription({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'a b', auth: 'x' } }), null);
+});
+
+test('push routes: off without keys; subscribe, replace and clear a list', async () => {
+  const off = await get('/push/key');
+  assert.equal(off.body.enabled, config.push.publicKey !== '' && config.push.privateKey !== '');
+
+  const saved = { ...config.push };
+  config.push.publicKey = 'BPUBLIC';
+  config.push.privateKey = 'private';
+  try {
+    const post = (path, body) =>
+      fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(
+        async (r) => ({ status: r.status, body: await r.json() })
+      );
+    const subscription = { endpoint: `https://fcm.googleapis.com/fcm/send/test-${Date.now()}`, keys: { p256dh: 'BNcR', auth: 'tBHI' } };
+    assert.deepEqual((await get('/push/key')).body, { enabled: true, publicKey: 'BPUBLIC' });
+
+    const { listPushSubscriptions } = await import('../src/db/index.js');
+    const mine = () => listPushSubscriptions().find((s) => s.endpoint === subscription.endpoint);
+
+    assert.equal((await post('/push/subscribe', { subscription, slugs: ['anjali-labtech', 'anjali-labtech', 'carlsberg-india'] })).status, 200);
+    assert.deepEqual(mine().slugs, ['anjali-labtech', 'carlsberg-india']);
+    assert.equal((await post('/push/subscribe', { subscription, slugs: ['carlsberg-india'] })).status, 200);
+    assert.deepEqual(mine().slugs, ['carlsberg-india']);
+    assert.equal((await post('/push/subscribe', { subscription, slugs: ['Bad Slug!'] })).status, 400);
+    assert.equal((await post('/push/subscribe', { subscription: { ...subscription, endpoint: 'https://example.com/x' }, slugs: ['a'] })).status, 400);
+    assert.equal((await post('/push/subscribe', { subscription, slugs: [] })).status, 200);
+    assert.equal(mine(), undefined);
+  } finally {
+    Object.assign(config.push, saved);
+  }
+});

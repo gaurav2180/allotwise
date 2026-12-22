@@ -85,6 +85,17 @@ export const config = {
     detailFetchLimit: num(process.env.GMP_DETAIL_FETCH_LIMIT, 40),
   },
 
+  // Web push ("tell me when allotment is out"). VAPID keys from
+  // `npx web-push generate-vapid-keys`; with either missing, push is off and
+  // the web app hides the option.
+  push: {
+    publicKey: str(process.env.VAPID_PUBLIC_KEY, ''),
+    privateKey: str(process.env.VAPID_PRIVATE_KEY, ''),
+    subject: str(process.env.VAPID_SUBJECT, 'https://allotwise.online'),
+    // Most issues one browser may follow at once.
+    maxSlugs: num(process.env.PUSH_MAX_SLUGS, 40),
+  },
+
   // Alerts go to Telegram. Both values come from the environment and are never
   // logged; with either missing, alerting is simply off.
   alerts: {

@@ -139,3 +139,25 @@ CREATE TABLE IF NOT EXISTS listing_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_listing_history_board ON listing_history (board);
+
+-- Web push subscriptions for "tell me when allotment is out". Holds the
+-- browser's push endpoint and keys and the IPO slugs it follows; never a PAN,
+-- a name or anything else about the person.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint    TEXT PRIMARY KEY,
+  p256dh      TEXT NOT NULL,
+  auth        TEXT NOT NULL,
+  slugs       TEXT NOT NULL DEFAULT '[]',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Which notification each subscription has had for each issue, so a restart
+-- or a second run never sends one twice.
+CREATE TABLE IF NOT EXISTS push_sent (
+  endpoint    TEXT NOT NULL,
+  slug        TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  sent_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (endpoint, slug, kind)
+);

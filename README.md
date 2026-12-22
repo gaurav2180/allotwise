@@ -281,6 +281,27 @@ they appear and again as RESOLVED when they clear, never repeated while they
 persist. `ALERTS_DRY_RUN=true` prints messages instead of sending. Never use
 `AAAAA0000A` as a test PAN — registrars hold it on real applicants' records.
 
+## Allotment notifications (web push)
+
+"Notify me when allotment is out" on any issue still awaiting results. The
+browser subscribes with its push service and sends `POST /push/subscribe`
+`{ subscription, slugs }` (the full list it follows; empty unsubscribes);
+`GET /push/key` says whether push is on. Stored: the push endpoint, its keys and
+slugs (`push_subscriptions`), and what was sent (`push_sent`). Never a PAN.
+
+`scripts/notify-allotment.js` (`npm run notify:allotment`) runs after every
+registrar-list refresh (15 min). Rule, in `src/lib/allotmentNotify.js`: an issue
+at a registrar we query is notified the moment that registrar lists it; one we
+only link to, from 8 pm IST on its allotment date. Listed or 4+ days late is
+dropped silently. A 404/410 from the push service deletes the subscription.
+Endpoints are accepted only on the browsers' push hosts (FCM, Mozilla, Apple,
+WNS), so the server never posts anywhere a caller chooses.
+
+Set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`npx web-push
+generate-vapid-keys`) on the backend; without them the web app hides the option.
+iPhones get notifications only from the Home Screen app (iOS 16.4+); Safari
+shows how to add it.
+
 ## Canonical IPO identity (registrar ↔ GMP)
 
 A registrar IPO ("ESDS Software Solution Limited - IPO") and a GMP IPO

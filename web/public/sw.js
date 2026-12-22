@@ -24,7 +24,7 @@ const PAGE_PATHS = new Set(["/", "/app", "/pans", "/my-ipos", "/today", "/gmp", 
 // Market data kept for offline use.
 const DATA_PATTERNS = [/^\/api\/ipos$/, /^\/api\/ipo\/[^/]+$/, /^\/api\/gmp\/[^/]+$/];
 // Never stored, whatever the method.
-const NEVER = [/^\/api\/allotment/, /^\/api\/status/, /^\/api\/waitlist/, /^\/api\/contact/];
+const NEVER = [/^\/api\/allotment/, /^\/api\/status/, /^\/api\/waitlist/, /^\/api\/contact/, /^\/api\/push/];
 const isStatic = (path) => path.startsWith("/_next/static/") || /^\/(icon-|apple-icon|icon\.svg)/.test(path);
 
 const LIMITS = { [DATA]: 60, [STATIC]: 400 };
@@ -165,3 +165,42 @@ async function trim(cacheName) {
   const keys = await cache.keys();
   for (const k of keys.slice(0, Math.max(0, keys.length - limit))) await cache.delete(k);
 }
+
+// "Allotment is out" notifications (hooks/use-allotment-alerts.ts asks for
+// them; the backend's scripts/notify-allotment.js sends them). The payload is
+// { title, body, url, tag }; anything else is shown as a plain note.
+self.addEventListener("push", (event) => {
+  let msg = {};
+  try {
+    msg = event.data ? event.data.json() : {};
+  } catch {
+    msg = { body: event.data ? event.data.text() : "" };
+  }
+  const url = typeof msg.url === "string" && msg.url.startsWith("/") ? msg.url : "/app";
+  event.waitUntil(
+    self.registration.showNotification(msg.title || "Allotwise", {
+      body: msg.body || "",
+      tag: msg.tag || undefined,
+      icon: "/icon-192",
+      badge: "/icon-192",
+      data: { url },
+    })
+  );
+});
+
+// Open the issue: in a tab already showing Allotwise if there is one.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/app", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const tab = tabs.find((c) => new URL(c.url).origin === self.location.origin);
+      if (tab) {
+        await tab.focus();
+        return tab.navigate(url).catch(() => self.clients.openWindow(url));
+      }
+      return self.clients.openWindow(url);
+    })()
+  );
+});

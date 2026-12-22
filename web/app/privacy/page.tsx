@@ -47,6 +47,13 @@ export default function PrivacyPage() {
           browser&rsquo;s local storage. Allotwise has no copy and cannot recover them if you clear your
           browser data or open the site on a different device or browser.
         </p>
+        <p>
+          If you ask to be notified when an IPO&rsquo;s allotment is out, Allotwise stores your browser&rsquo;s
+          push address (issued by your browser&rsquo;s push service: Google, Mozilla, Apple or Microsoft), its
+          encryption keys and the IPOs you follow. No PAN, name or account is attached to it. An IPO is removed
+          from the list once its notification has been sent, and the whole entry is deleted when you turn every
+          notification off, when your browser withdraws it, or when nothing is left to notify.
+        </p>
       </LegalSection>
 
       <LegalSection title="5. If you leave an email address">

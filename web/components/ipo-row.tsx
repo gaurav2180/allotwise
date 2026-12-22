@@ -19,6 +19,7 @@ import { AwaitingAllotment } from "@/components/awaiting-allotment";
 import { ApplyMarker } from "@/components/apply-marker";
 import { IpoLogo } from "@/components/ipo-logo";
 import { IpoDetailPanel } from "@/components/ipo-detail";
+import { AllotmentAlert } from "@/components/allotment-alert";
 import { useAllotmentCheck } from "@/hooks/use-allotment-check";
 import { useWatchlist } from "@/lib/tracking";
 import { useAccordionHeight } from "@/hooks/use-accordion-height";
@@ -368,6 +369,8 @@ export function IpoRow({
               <ExpandedBody ipo={ipo} today={today} pans={pans} panStoreReady={panStoreReady} check={check} />
               {/* Open, or closed and awaiting results: the time to say "I applied". */}
               {!allotmentPublished(ipo, today) && derivePhase(ipo, today) !== "upcoming" && <ApplyMarker ipo={ipo} />}
+              {/* Still awaited and not listed: worth a heads-up when it lands. */}
+              {!allotmentPublished(ipo, today) && !ipo.listing && <AllotmentAlert ipo={ipo} />}
               <IpoDetailPanel ipo={ipo} />
             </div>
           )}
