@@ -294,6 +294,9 @@ export type KnownErrorCode =
   | "UPSTREAM_RATE_LIMITED"
   | "UPSTREAM_TIMEOUT"
   | "UPSTREAM_ERROR"
+  // A registrar answered with a page that could not be read clearly: the
+  // message says to check on its own site rather than guess.
+  | "UPSTREAM_UNREADABLE"
   | "REGISTRAR_UNSUPPORTED"
   | "NETWORK"
   | "INTERNAL";
