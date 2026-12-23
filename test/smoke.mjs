@@ -997,3 +997,33 @@ test('skyline and purva: company lists, "no record", readable and unreadable res
   assert.throws(() => purva.interpret('<table><tr><td>Name</td><td>X</td></tr><tr><td>Status</td><td>Pending</td></tr></table>'), { code: 'UPSTREAM_UNREADABLE' });
   assert.ok(labelledValues('<table><tr><td>Shares Allotted</td><td>50</td></tr></table>').some(([k, v]) => k === 'Shares Allotted' && v === '50'));
 });
+
+test('evening fast refresh: only in the evening, only due unlinked issues, only their registrars', async () => {
+  const { planFastRefresh, inWindow, ALL_MODULES } = await import('../src/lib/fastRefresh.js');
+  const ipo = (o) => ({ status: 'closed', listingPrice: null, registrarName: 'MUFG Intime India Pvt.Ltd.', allotmentDate: '2026-12-23', ...o });
+  const none = () => false;
+  const evening = new Date('2026-12-23T16:30:00Z'); // 10 pm IST
+  assert.equal(inWindow(new Date('2026-12-23T06:00:00Z')), false); // 11:30 am IST
+  assert.equal(inWindow(new Date('2026-12-23T19:00:00Z')), true); // 00:30 IST
+  assert.deepEqual(planFastRefresh([ipo({ slug: 'a' })], none, new Date('2026-12-23T06:00:00Z')).modules, []);
+
+  const plan = planFastRefresh(
+    [
+      ipo({ slug: 'anjali' }),
+      ipo({ slug: 'linked', registrarName: 'Kfin Technologies Ltd.' }),
+      ipo({ slug: 'skyline-one', registrarName: 'Skyline Financial Services Pvt.Ltd.', allotmentDate: '2026-12-24' }),
+      ipo({ slug: 'next-week', registrarName: 'Bigshare Services Pvt.Ltd.', allotmentDate: '2026-12-30' }),
+      ipo({ slug: 'listed', registrarName: 'Bigshare Services Pvt.Ltd.', listingPrice: 90 }),
+      ipo({ slug: 'cameo', registrarName: 'Cameo Corporate Services Ltd.' }),
+    ],
+    (slug) => slug === 'linked',
+    evening
+  );
+  assert.deepEqual(plan.due, ['anjali', 'skyline-one', 'cameo']);
+  assert.deepEqual(plan.modules, ['linkintime', 'skyline']);
+
+  // Registrar not known yet: every list. After midnight still counts as that evening.
+  assert.deepEqual(planFastRefresh([ipo({ slug: 'x', registrarName: null })], none, new Date('2026-12-23T19:00:00Z')).modules, ALL_MODULES);
+  // Nothing due: nothing to do.
+  assert.deepEqual(planFastRefresh([ipo({ slug: 'x', allotmentDate: '2026-12-10' })], none, evening).modules, []);
+});

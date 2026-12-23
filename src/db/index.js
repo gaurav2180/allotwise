@@ -669,12 +669,16 @@ export function setPushSlugs(endpoint, slugs) {
     .run(JSON.stringify(slugs), endpoint);
 }
 
-export function pushWasSent(endpoint, slug, kind) {
-  return Boolean(
-    getDb().prepare('SELECT 1 FROM push_sent WHERE endpoint = ? AND slug = ? AND kind = ?').get(endpoint, slug, kind)
-  );
+/**
+ * Claim a notification before sending it: false if another run already has.
+ * Two jobs can run the sender at once (the 15-min and the evening refresh), so
+ * checking and marking separately could send the same one twice.
+ */
+export function claimPush(endpoint, slug, kind) {
+  return getDb().prepare('INSERT OR IGNORE INTO push_sent (endpoint, slug, kind) VALUES (?, ?, ?)').run(endpoint, slug, kind).changes > 0;
 }
 
-export function markPushSent(endpoint, slug, kind) {
-  getDb().prepare('INSERT OR IGNORE INTO push_sent (endpoint, slug, kind) VALUES (?, ?, ?)').run(endpoint, slug, kind);
+/** Give a claim back after a failed send, so the next run tries again. */
+export function releasePush(endpoint, slug, kind) {
+  getDb().prepare('DELETE FROM push_sent WHERE endpoint = ? AND slug = ? AND kind = ?').run(endpoint, slug, kind);
 }

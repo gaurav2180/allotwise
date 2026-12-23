@@ -10,8 +10,8 @@ import {
   listPushSubscriptions,
   deletePushSubscription,
   setPushSlugs,
-  pushWasSent,
-  markPushSent,
+  claimPush,
+  releasePush,
   getMarketIpoBySlug,
   registrarSlugForMarket,
 } from '../src/db/index.js';
@@ -56,14 +56,13 @@ async function main() {
         keep.push(slug);
         continue;
       }
-      if (pushWasSent(sub.endpoint, slug, KIND)) continue;
+      if (!claimPush(sub.endpoint, slug, KIND)) continue;
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: sub.keys },
           JSON.stringify({ title: verdict.title, body: verdict.body, url: `/app?ipo=${encodeURIComponent(slug)}`, tag: `allotment-${slug}` }),
           { TTL: 12 * 60 * 60, urgency: 'high' }
         );
-        markPushSent(sub.endpoint, slug, KIND);
         sent++;
       } catch (err) {
         // 404/410: the browser dropped this subscription (site data cleared,
@@ -71,6 +70,7 @@ async function main() {
         if (err.statusCode === 404 || err.statusCode === 410) {
           dead = true;
         } else {
+          releasePush(sub.endpoint, slug, KIND);
           failed++;
           keep.push(slug);
           logger.warn('push send failed', { status: err.statusCode ?? null, message: err.message });

@@ -67,8 +67,28 @@ function runChain(name, files) {
   next();
 }
 
+/**
+ * Evening fast refresh (src/lib/fastRefresh.js): re-read only the lists of
+ * registrars with an issue due and not yet checkable. Skipped while the full
+ * list refresh is running, which reads them all anyway.
+ */
+async function fastRefresh() {
+  if (running.has('registrar-lists') || running.has('registrars')) return;
+  try {
+    const { planFastRefresh } = await import('./lib/fastRefresh.js');
+    const { listMarketIpos, registrarSlugForMarket } = await import('./db/index.js');
+    const { mergeBySlug } = await import('./gmp/index.js');
+    const { due, modules } = planFastRefresh(mergeBySlug(listMarketIpos()), (slug) => Boolean(registrarSlugForMarket(slug)));
+    if (!modules.length) return;
+    logger.info('fast registrar refresh', { due, modules });
+    runChain('registrar-lists-fast', [...modules.map((m) => `sync-${m}.js`), 'link-ipos.js', 'notify-allotment.js']);
+  } catch (err) {
+    logger.error('fast registrar refresh failed', { message: err.message });
+  }
+}
+
 export function startScheduler() {
-  const { registrarsMs, gmpMetaMs, registrarListsMs, registrarCheckMs, runOnStart } = config.scheduler;
+  const { registrarsMs, gmpMetaMs, registrarListsMs, registrarCheckMs, fastListsMs, runOnStart } = config.scheduler;
 
   const jobs = [
     {
@@ -113,6 +133,8 @@ export function startScheduler() {
     // Self-test of every registrar and the coverage report, so a source that
     // breaks is found by the schedule rather than by a missing button.
     { name: 'registrar-check', every: registrarCheckMs, run: () => runScript('registrar-check', 'check-registrars.js') },
+    // Every 2 min in the evening while an issue is due and not yet checkable.
+    { name: 'registrar-lists-fast', every: fastListsMs, run: fastRefresh },
   ];
 
   const timers = [];
@@ -127,6 +149,7 @@ export function startScheduler() {
     gmpMin: Math.round(gmpMetaMs / 60000),
     registrarListsMin: Math.round(registrarListsMs / 60000),
     registrarCheckMin: Math.round(registrarCheckMs / 60000),
+    fastListsMin: Math.round(fastListsMs / 60000),
     runOnStart,
   });
 

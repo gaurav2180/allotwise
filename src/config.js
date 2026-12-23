@@ -135,6 +135,9 @@ export const config = {
     gmpMetaMs: num(process.env.SCHEDULER_GMP_MS, 15 * 60 * 1000),
     registrarListsMs: num(process.env.SCHEDULER_REGISTRAR_LISTS_MS, 15 * 60 * 1000),
     registrarCheckMs: num(process.env.SCHEDULER_REGISTRAR_CHECK_MS, 60 * 60 * 1000),
+    // Evening fast refresh of registrar lists with an issue due (5 pm to 1 am
+    // IST, only while one is not yet checkable): src/lib/fastRefresh.js.
+    fastListsMs: num(process.env.SCHEDULER_FAST_LISTS_MS, 2 * 60 * 1000),
   },
 
   cache: {

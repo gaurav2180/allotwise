@@ -269,6 +269,12 @@ a browser User-Agent and nothing failed loudly), so the scheduler checks them:
 
 - **Every 15 min** — each registrar's company list and the IPO↔registrar links
   are refreshed, so a newly published issue is checkable within minutes.
+- **Every 2 min, 5 pm to 1 am IST** — while an issue is due (allotment date
+  from 3 days back to tomorrow) and not yet checkable, only its registrar's list
+  is re-read, then links and notifications (`src/lib/fastRefresh.js`,
+  `SCHEDULER_FAST_LISTS_MS`). Registrars publish in the evening; this cuts the
+  wait from up to 15 min to about 2. An issue whose registrar is not known yet
+  re-reads every list. Nothing due, nothing runs.
 - **Hourly** — `npm run check:registrars` sends a PAN that matches nobody
   (`ZZZZZ9999Z`) to every registrar we query and expects "no record". An error
   means the endpoint, a header rule or the host changed. It also reports every
